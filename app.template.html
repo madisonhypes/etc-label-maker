@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="__ICON__">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ETC Label Maker</title>
 <style>
@@ -11,12 +12,19 @@
   src:url('__FONT_OSWALD__') format('woff2');
   font-weight:400 700;font-style:normal;font-display:block;
 }
+/* the coupon / sign sheets' faces (see the SHEETS section of the script). The first two are
+   bundled. The last two are used from this PC if it has them, unless build-assets/sheets/ holds
+   a copy that may be bundled - build.py then swaps the local() for the embedded file. */
+@font-face{font-family:'SheetPrice';src:url('__FONT_SHEET_PRICE__') format('woff2');font-display:block}
+@font-face{font-family:'SheetStub';src:url('__FONT_SHEET_STUB__') format('woff2');font-display:block}
+@font-face{font-family:'SheetAbril';src:__FONT_SHEET_ABRIL_SRC__;font-display:block}
+@font-face{font-family:'SheetFor';src:__FONT_SHEET_FOR_SRC__;font-display:block}
 
 /* ---------- theme ---------- */
 :root{
   --sativa:#FF00FF;
-  --hybrid:#00C62D;
-  --indica:#6600FF;
+  --hybrid:#2E9E4F;
+  --indica:#5A3FD0;
   --bg:#12141a;
   --panel:#1b1e27;
   --panel2:#232735;
@@ -42,6 +50,8 @@ body{
 }
 #topbar h1{font-size:18px;margin:0;letter-spacing:.3px;font-weight:700}
 #topbar h1 .leaf{color:var(--accent)}
+#updBtn.primary{animation:updpulse 1.6s ease-in-out infinite}
+@keyframes updpulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
 #verbadge{font-size:13px;font-weight:800;color:#06210f;background:var(--accent);
   padding:3px 10px;border-radius:20px;letter-spacing:.3px;white-space:nowrap}
 .sizewrap{display:flex;align-items:center;gap:8px}
@@ -67,6 +77,8 @@ select#labelSize{
   padding:18px 20px;overflow:auto;border-right:1px solid var(--line);
 }
 #right{flex:1;min-width:0;overflow:auto;background:#0c0e13;padding:22px;display:flex;flex-direction:column;align-items:center}
+/* box labels are small, so give the typing area more room and shrink the preview side */
+body.size-box #left{width:64%;max-width:1060px}
 
 .hint{font-size:12.5px;color:var(--muted);margin:0 0 14px}
 
@@ -74,7 +86,7 @@ select#labelSize{
 table.grid{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
 table.grid th{
   text-align:left;font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;
-  color:var(--muted);padding:0 8px 8px;font-weight:700;overflow:hidden;
+  color:var(--muted);padding:0 8px 8px;font-weight:700;overflow:hidden;white-space:nowrap;
 }
 table.grid td{padding:0 6px 8px}
 table.grid td:first-child,table.grid th:first-child{padding-left:0}
@@ -99,21 +111,24 @@ table.grid td:first-child,table.grid th:first-child{padding-left:0}
 .thcinput{flex:1 1 auto;min-width:0}
 .thcmode{flex:0 0 64px;min-width:0;font-weight:700;font-size:12px;padding:10px 5px;cursor:pointer}
 /* box-label grid columns */
-.bcol-brand{width:20%}
+.bcol-brand{width:17%}
 .bcol-strain{width:auto}
-.bcol-type{width:20%}
-.bcol-case{width:138px}
+.bcol-stype{width:104px}
+.bcol-type{width:17%}
+.bcol-case{width:126px}
+.bcol-copy{width:112px}
+.bcol-stype .cellinput{text-align:center;text-transform:uppercase;font-weight:700;padding-left:4px;padding-right:4px}
+.bcol-stype .cellinput::placeholder{font-weight:400;text-transform:none;color:var(--muted)}
 .casecell{display:flex;gap:5px;align-items:stretch}
 .casecount{flex:0 0 42px;min-width:0;text-align:center}
 .dupbtn{flex:1 1 auto;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);
   color:var(--ink);font-weight:800;font-size:12.5px;cursor:pointer;line-height:1;white-space:nowrap}
 .dupbtn:hover{border-color:var(--accent);color:var(--accent)}
-/* "add another strain, same brand & type" button (box rows) */
-.strainwrap{display:flex;gap:6px;align-items:stretch}
-.strainwrap .cellinput{flex:1 1 auto;min-width:0}
-.samebtn{flex:0 0 auto;width:30px;padding:0;border-radius:8px;border:1px dashed var(--line);background:transparent;
-  color:var(--muted);font-weight:800;font-size:16px;cursor:pointer;line-height:1;white-space:nowrap}
-.samebtn:hover{border-color:var(--accent);color:var(--accent)}
+/* "Copy brand" — new row with the same brand & type (box rows), right side */
+.copybrandbtn{width:100%;padding:10px 6px;border-radius:8px;border:1px solid var(--accent);
+  background:rgba(0,198,45,.12);color:var(--ink);font-weight:800;font-size:12.5px;cursor:pointer;
+  line-height:1;white-space:nowrap}
+.copybrandbtn:hover{background:rgba(0,198,45,.24)}
 /* cross-label link bar */
 #linkbar{display:flex;gap:20px;align-items:center;padding:9px 18px;border-bottom:1px solid var(--line);
   background:var(--panel2);flex-wrap:wrap;font-size:13px}
@@ -121,9 +136,6 @@ table.grid td:first-child,table.grid th:first-child{padding-left:0}
 .linkchk{display:inline-flex;gap:7px;align-items:center;cursor:pointer;color:var(--ink);user-select:none;font-weight:600}
 .linkchk input{width:16px;height:16px;cursor:pointer;accent-color:var(--accent)}
 #linkmsg{color:var(--accent);font-size:12.5px;font-weight:600}
-#lnkToLarge,#lnkToSmall{display:none}
-body.size-box #lnkToBox{display:none}
-body.size-box #lnkToLarge,body.size-box #lnkToSmall{display:inline-flex}
 .xbtn{
   width:28px;height:28px;border-radius:7px;border:1px solid var(--line);
   background:transparent;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;
@@ -153,31 +165,139 @@ tr.copyrow td,tr.addcopy td{padding-top:0;padding-bottom:9px}
   box-shadow:0 6px 30px rgba(0,0,0,.5);
 }
 .page.boxpage{width:4in;height:2in}   /* Rollo box label */
-.label{position:absolute;
-  -webkit-print-color-adjust:exact;print-color-adjust:exact;}
-.label .lframe{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none}
-.label .lline{position:absolute;left:50%;transform:translate(-50%,-50%);z-index:1;
-  font-family:'LabelFont';font-weight:500;line-height:1;white-space:nowrap;text-align:center}
-.label .ltype{text-transform:uppercase}
+/* coupon / sign sheets: the page takes its paper size from the sheet; own typing columns, no strain tools */
+.ccol-id{width:58px;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap;vertical-align:middle}
+.ccol-num{width:84px}
+.ccol-price{width:128px}
+.ccol-pick{width:150px}
+.ccol-num .cellinput,.ccol-price .cellinput{text-align:center;font-weight:700}
+select.sheetcell{width:100%}
+.sheetcell:disabled{opacity:.35}
+tr.sheetall td{padding-bottom:16px}
+tr.sheetall .ccol-id{color:var(--accent)}
+#hintSheet{display:none}
+body.size-sheet #hintSheet{display:block}
+body.size-sheet #hintLabels,body.size-sheet #linkbar{display:none}
+#sheetFontNote{display:none;color:#ffb020}
 
 /* ---------- box label (4x2 inventory label, black text, no frame) ---------- */
 .boxlabel{position:relative;width:4in;height:2in;background:#fff;color:#000;overflow:hidden;
   font-family:'LabelFont';-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .boxlabel div{position:absolute;line-height:1;white-space:nowrap}
 /* top row: type (left) + case number (right), both large & equal */
-.bl-type{top:0.13in;left:0.2in;font-weight:600;font-size:34px}
-.bl-case{top:0.13in;right:0.2in;font-weight:700;font-size:34px}
-/* brand + strain sit lower; strain uses the condensed LabelFont, brand a contrasting serif */
-.bl-brand{top:0.56in;left:50%;transform:translateX(-50%);text-align:center;font-weight:700;font-size:46px;text-transform:uppercase;letter-spacing:.5px;font-family:Georgia,'Times New Roman',serif}
-.bl-strain{top:1.48in;left:50%;transform:translate(-50%,-50%);font-weight:700;font-size:66px;text-transform:uppercase;letter-spacing:.3px}
+.bl-type{top:0.1in;left:0.2in;font-weight:600;font-size:32px;max-width:2.45in;overflow:hidden}  /* capped so it can't reach the case number */
+.bl-case{top:0.1in;right:0.2in;font-weight:700;font-size:32px}
+/* brand + strain sit lower; strain uses the condensed LabelFont, brand a contrasting serif.
+   Brand is kept compact so the strain (the shelf-readable hero) gets most of the lower half. */
+/* brand fills nearly the full label width (small side margins); it wraps to a 2nd line only when a
+   long name won't fit on one line. overflow:hidden + a hard bottom above the strain box means a
+   2-line brand can never spill onto the strain. */
+.bl-brand{top:0.42in;bottom:1.04in;left:0.14in;right:0.14in;transform:none;
+  display:flex;align-items:center;justify-content:center;white-space:normal;overflow:hidden}
+.bl-brand-txt{display:block;width:100%;text-align:center;white-space:normal;overflow-wrap:break-word;
+  line-height:1.0;font-weight:700;font-size:40px;text-transform:uppercase;letter-spacing:.4px;font-family:Georgia,'Times New Roman',serif}
+/* strain is a tall fixed box in the lower half; the text (span inside) wraps to a 2nd line and
+   auto-fits. The taller box means a long name wins as two big lines instead of one tiny line. */
+.bl-strain{top:0.98in;bottom:0.05in;left:0.12in;right:0.12in;transform:none;
+  display:flex;align-items:center;justify-content:center;white-space:normal;overflow:hidden}
+.bl-strain-txt{display:block;width:100%;text-align:center;white-space:normal;overflow-wrap:break-word;
+  line-height:1.0;font-weight:700;font-size:66px;text-transform:uppercase;letter-spacing:.2px}
 
 /* cut guides */
 .cutmark{position:absolute;width:0;border-left:1px solid #000;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
 
+/* ---------- METRC import overlay ---------- */
+/* full opaque first-screen (not a modal): solid app background, no card chrome */
+#importOverlay{position:fixed;inset:0;z-index:1000;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;
+  background:var(--bg)}
+#importOverlay.show{display:flex}
+.import-card{width:min(600px,94vw);max-height:92vh;overflow:auto;text-align:center}
+.import-brand{font-size:15px;font-weight:700;color:var(--muted);letter-spacing:.3px;margin-bottom:16px}
+.import-brand .leaf{color:var(--accent)}
+.import-card h2{margin:0 0 22px;font-size:24px;font-weight:800;letter-spacing:.2px}
+/* product-type picker (step 2 of import) */
+.choose-sub{color:var(--muted);font-size:14px;margin:-8px 0 18px;line-height:1.5}
+.type-list{display:flex;flex-direction:column;gap:10px;margin:2px 0 16px;text-align:left}
+.type-btn{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;
+  padding:16px 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+  cursor:pointer;transition:border-color .15s,background .15s}
+.type-btn:hover{border-color:var(--accent);background:rgba(51,209,122,.08)}
+.type-name{font-weight:700;font-size:16px}
+.type-count{color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
+.type-all{border-style:dashed}
+.dropzone{border:2.5px dashed var(--line);border-radius:16px;padding:40px 22px;cursor:pointer;
+  background:var(--panel2);transition:border-color .15s,background .15s,transform .08s}
+.dropzone:hover{border-color:var(--accent);background:rgba(51,209,122,.06)}
+.dropzone.drag{border-color:var(--accent);background:rgba(51,209,122,.16);transform:scale(1.01)}
+.dz-icon{font-size:44px;line-height:1;margin-bottom:10px}
+.dz-title{font-size:18px;font-weight:700;margin-bottom:6px}
+.dz-sub{font-size:12.5px;color:var(--muted);margin-bottom:18px;line-height:1.5}
+.dz-browse{font-size:14px;font-weight:700;padding:11px 22px;border-radius:10px;border:none;cursor:pointer;
+  background:var(--accent);color:#06210f}
+.dz-browse:hover{filter:brightness(1.08)}
+.import-msg{min-height:20px;margin:15px 2px 2px;font-size:13.5px}
+.import-msg.err{color:#ff7a7a}
+.import-msg.ok{color:var(--accent)}
+.skip-btn{margin-top:12px;background:transparent;border:none;color:var(--muted);font-size:14px;cursor:pointer;
+  text-decoration:underline;text-underline-offset:3px}
+.skip-btn:hover{color:var(--ink)}
+.import-note{margin-top:18px;font-size:11.5px;color:var(--muted);line-height:1.55;border-top:1px solid var(--line);padding-top:13px}
+/* ---------- catmoeba house: a panel on the right where the colony lives ---------- */
+#house{flex:0 0 var(--houseW,340px);min-width:260px;max-width:420px;display:none;
+  border-left:1px solid var(--line);background:#0a0c11;position:relative;overflow:hidden}
+body.critters-on #house{display:block}
+#houseCanvas{display:block;width:100%;height:100%}
+#houseTitle{position:absolute;top:8px;left:0;right:0;text-align:center;font-size:10.5px;
+  letter-spacing:.7px;text-transform:uppercase;color:var(--muted);pointer-events:none;z-index:2}
+#driftBtn{position:absolute;top:4px;right:7px;z-index:3;border:none;background:transparent;
+  color:var(--muted);opacity:.22;font-size:13px;line-height:1;cursor:pointer;padding:3px 4px;
+  transition:opacity .25s,color .25s,transform .4s}
+#driftBtn:hover{opacity:.85}
+#driftBtn.on{opacity:.8;color:#c79bff;transform:rotate(90deg)}
+#crittersOff{position:fixed;right:13px;bottom:33px;z-index:801;border:none;background:transparent;
+  padding:0;line-height:0;cursor:pointer;opacity:.16;filter:grayscale(1);
+  transition:opacity .25s,transform .25s}
+#crittersOff img{width:21px;height:auto;display:block}
+#crittersOff:hover{opacity:.9;transform:translateY(-2px) rotate(-6deg)}
+#crittersOff.on{opacity:.55;filter:none}
+@media print{#house,#crittersOff{display:none!important}}
+@media (prefers-reduced-motion:reduce){#house{display:none!important}}
+
+/* ---------- publish-to-showroom dialog ---------- */
+#pubOverlay{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;
+  background:rgba(8,10,14,.72);padding:24px}
+#pubOverlay.show{display:flex}
+.pub-card{width:min(480px,94vw);background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:26px 28px;box-shadow:0 20px 70px rgba(0,0,0,.6)}
+.pub-card h2{margin:0 0 6px;font-size:20px;font-weight:800}
+.pub-sub{color:var(--muted);font-size:13.5px;margin:0 0 18px;line-height:1.55}
+.pub-sub b{color:var(--ink)}
+.pub-list{max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:10px;
+  background:var(--panel2);padding:10px 12px;margin:0 0 16px;font-size:12.5px;color:var(--muted);line-height:1.7}
+.pub-list b{color:var(--ink);font-weight:700}
+.pub-label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
+  font-weight:700;margin:0 0 7px}
+#pubPw{width:100%;font-size:15px;padding:11px 12px;border-radius:9px;background:var(--panel2);
+  border:1px solid var(--line);color:var(--ink)}
+#pubPw:focus{outline:none;border-color:var(--accent2)}
+.pub-remember{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:12.5px;color:var(--muted);cursor:pointer}
+.pub-remember input{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+.pub-msg{min-height:20px;margin:12px 0 0;font-size:13px;font-weight:600}
+.pub-msg.err{color:#ff7a7a}
+.pub-msg.ok{color:var(--accent)}
+.pub-msg.busy{color:var(--muted)}
+.pub-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:1100;background:var(--panel2);
+  border:1px solid var(--accent);color:var(--ink);padding:11px 18px;border-radius:12px;font-size:13.5px;
+  box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .3s;max-width:88vw;text-align:center}
+#toast.show{opacity:1}
+#importBtn{font-size:13px}
+
 /* ---------- print ---------- */
 /* @page size is set at runtime by setPageSize() via #pageStyle (letter for large/small, 4x2 for box) */
 @media print{
+  #importOverlay,#toast{display:none!important}
   #topbar,#linkbar,#left,#previewTitle{display:none!important}
   body{background:#fff}
   #main{display:block}
@@ -199,6 +319,48 @@ tr.copyrow td,tr.addcopy td{padding-top:0;padding-bottom:9px}
 </head>
 <body>
 
+<div id="importOverlay">
+  <div class="import-card">
+    <div class="import-brand"><span class="leaf">✦</span> ETC Label Maker</div>
+    <div id="importDrop">
+      <h2>Start a batch of labels</h2>
+      <div id="dropZone" class="dropzone">
+        <div class="dz-icon">📄⬇️</div>
+        <div class="dz-title">Drag &amp; drop your METRC file here</div>
+        <div class="dz-sub">Excel (.xlsx) or CSV — read right on this computer, nothing uploaded</div>
+        <button type="button" class="dz-browse" id="browseBtn">Choose a file…</button>
+        <input type="file" id="fileInput" accept=".xlsx,.csv" hidden>
+      </div>
+      <div id="importMsg" class="import-msg"></div>
+      <button type="button" class="skip-btn" id="skipImport">Skip to manual entry →</button>
+    </div>
+    <div id="importChoose" style="display:none">
+      <h2>Which product type are you printing?</h2>
+      <p class="choose-sub" id="chooseSub"></p>
+      <div id="typeList" class="type-list"></div>
+      <button type="button" class="skip-btn" id="chooseBack">← Choose a different file</button>
+    </div>
+  </div>
+</div>
+<div id="pubOverlay">
+  <div class="pub-card">
+    <h2>📡 Publish to showroom</h2>
+    <p class="pub-sub" id="pubSub"></p>
+    <div class="pub-list" id="pubList"></div>
+    <label class="pub-label" for="pubPw">Publish password</label>
+    <input type="password" id="pubPw" placeholder="Type the showroom password" autocomplete="current-password">
+    <label class="pub-remember"><input type="checkbox" id="pubRemember" checked> Remember on this computer</label>
+    <div class="pub-msg" id="pubMsg"></div>
+    <div class="pub-actions">
+      <button class="btn ghost" id="pubCancel">Cancel</button>
+      <button class="btn primary" id="pubGo">Publish</button>
+    </div>
+  </div>
+</div>
+<img id="mascotSrc" src="__MASCOT__" alt="" style="display:none">
+<button id="crittersOff" type="button" title="Catmoeba colony"><img alt=""></button>
+<div id="toast"></div>
+
 <div id="topbar">
   <h1><span class="leaf">✦</span> ETC Label Maker</h1>
   <span id="verbadge">v__VERSION__</span>
@@ -206,26 +368,31 @@ tr.copyrow td,tr.addcopy td{padding-top:0;padding-bottom:9px}
     <label for="labelSize">Label size</label>
     <select id="labelSize">
       <option value="large">Large (3 per page)</option>
+      <option value="medium">Medium (18 per page)</option>
       <option value="small">Small (27 per page)</option>
+      <option value="combo">Combo — 1 Large + 2 Small (3 per page)</option>
       <option value="box">Box Label — Rollo 4×2</option>
     </select>
   </div>
   <div class="spacer"></div>
+  <button class="btn ghost" id="importBtn">⬆ Import METRC</button>
+  <button class="btn ghost" id="publishBtn">📡 Publish to showroom</button>
+  <button class="btn ghost" id="updBtn" title="Look on GitHub for a newer version and switch to it without closing">↻ Check for update</button>
   <button class="btn ghost" id="clearBtn">Clear</button>
   <button class="btn primary" id="printBtn">🖨 Print labels</button>
 </div>
 
 <div id="linkbar">
   <span class="linklabel">Cross-label</span>
-  <label class="linkchk" id="lnkToBox"><input type="checkbox" id="chkToBox"> Also create Box labels from these strains</label>
-  <label class="linkchk" id="lnkToLarge"><input type="checkbox" id="chkBoxToLarge"> Also create Large labels</label>
-  <label class="linkchk" id="lnkToSmall"><input type="checkbox" id="chkBoxToSmall"> Also create Small labels</label>
+  <label class="linkchk" id="lnkSync"><input type="checkbox" id="chkSync" checked> Sync strains live across Large, Medium, Small &amp; Box — name, strain type and THC stay identical everywhere</label>
   <span id="linkmsg"></span>
 </div>
 
 <div id="main">
   <div id="left">
-    <p class="hint">Each row is one label. The strain dropdown (Sativa / Hybrid / Indica) sets the color. Type in the <b>Custom</b> box to replace the strain word with your own (e.g. CRUSHED-INDICA) — color still follows the dropdown. For THC: type the value and choose <b>THC</b> (prints THC:xx% on large, xx% on small) or <b>NONE</b> (prints exactly what you type). Then the strain name. Enter or ↓ adds a row, × removes one.</p>
+    <p class="hint" id="hintSheet"></p>
+    <p class="hint" id="sheetFontNote"></p>
+    <p class="hint" id="hintLabels">Each row is one label. The strain dropdown (Sativa / Hybrid / Indica) sets the color. Type in the <b>Custom</b> box to replace the strain word with your own (e.g. CRUSHED-INDICA) — color still follows the dropdown. For THC: type the value and choose <b>THC</b> (prints THC:xx% on large, xx% on small) or <b>NONE</b> (prints exactly what you type). Then the strain name. Enter or ↓ adds a row, × removes one.</p>
     <table class="grid">
       <thead>
         <tr>
@@ -247,6 +414,12 @@ tr.copyrow td,tr.addcopy td{padding-top:0;padding-bottom:9px}
     <p id="previewTitle">Print preview</p>
     <div id="previewScaler"><div class="sheetStack" id="printroot"></div></div>
   </div>
+
+  <div id="house">
+    <div id="houseTitle">Catmoeba House</div>
+    <button id="driftBtn" type="button" title="Let them get creative">✦</button>
+    <canvas id="houseCanvas"></canvas>
+  </div>
 </div>
 
 <div id="status">v__VERSION__ · checking for updates…</div>
@@ -256,7 +429,7 @@ tr.copyrow td,tr.addcopy td{padding-top:0;padding-bottom:9px}
 const APP_VERSION="__VERSION__";
 const UPDATE_BASE="https://raw.githubusercontent.com/madisonhypes/etc-label-maker/main";
 
-const COLORS={Sativa:"#FF00FF",Hybrid:"#00C62D",Indica:"#6600FF"};
+const COLORS={Sativa:"#FF00FF",Hybrid:"#2E9E4F",Indica:"#5A3FD0"};   // print-tested: stay consistent anywhere on the sheet (I7 from indica-blue-test)
 // pick the color from whichever strain word appears in the type text (so CRUSHED-INDICA -> purple)
 function strainColorOf(t){
   const u=(t||'').toLowerCase();
@@ -267,6 +440,8 @@ function strainColorOf(t){
 }
 
 /* ---- geometry per size (inches; positions are label CENTERS on the 8.5x11 page) ---- */
+// every size that holds product rows and cross-talks (Box is separate - it has its own columns)
+const PRODUCT_SIZES=['large','medium','small','combo'];
 const LAYOUT={
   large:{
     cols:1,
@@ -277,6 +452,23 @@ const LAYOUT={
     typeY:0.260, nameY:0.485, thcY:0.720,
     typePt:63, namePt:71, thcPt:57, strokePx:7.75, typeLetterSpacing:0.01,
     nameMaxIn:4.35, typeMaxIn:3.30,
+    thcFmt:v=>"THC:"+v+"%"
+  },
+  // MEDIUM: the Large label design, scaled ~0.522 and tiled 3 columns x 6 rows (18 per page).
+  // The 3-across fit sets the scale; at that scale the rows are pitched at ~0.99x the cell height
+  // (same ratio as Large) so the curly brackets nearly touch top-to-bottom, like Large.
+  // Same aspect ratio as Large (cellW/cellH = 1.434) so the frame art isn't distorted, and the
+  // same typeY/nameY/thcY fractions so the internal spacing matches Large exactly.
+  medium:{
+    cols:3,
+    cellW:2.400, cellH:1.673,
+    // columns centered on equal thirds of the 8.5in page (each third = 2.8333in), so the two
+    // cuts fall exactly on the third-boundaries and every label has identical side white space.
+    colCenters:[1.41667, 4.25, 7.08333],
+    rowCenters:[1.35, 3.01, 4.67, 6.33, 7.99, 9.65],
+    typeY:0.260, nameY:0.485, thcY:0.720,
+    typePt:33, namePt:37, thcPt:30, strokePx:4.04, typeLetterSpacing:0.01,
+    nameMaxIn:2.27, typeMaxIn:1.72,
     thcFmt:v=>"THC:"+v+"%"
   },
   small:{
@@ -291,9 +483,26 @@ const LAYOUT={
   }
 };
 // derived: rows list + per-page capacity
+// COMBO: one Large label with its two Smalls beside it, three bands to a page.
+// The Smalls sit flush against the right edge of the paper, so that edge needs
+// no cut at all. Their left edge is the ONE cut on the sheet, and it doubles as
+// the Large's right edge - no waste strip between the two columns. The Large is
+// then centred in everything left of that cut. The pair of Smalls straddles the
+// band centre, so they sit level with the middle of their Large.
+LAYOUT.combo={ cols:1, perPage:3, rowCenters:[2.303, 5.483, 8.663] };
+(function(){
+  var C=LAYOUT.combo;
+  C.smallX  = 8.5 - LAYOUT.small.cellW/2;      // Smalls run flush to the right edge
+  C.cutX    = C.smallX - LAYOUT.small.cellW/2; // the one shared cutline
+  C.largeX  = C.cutX/2;                        // Large centred in the strip left of it
+  C.smallDY = LAYOUT.small.cellH/2;
+  C.rows    = C.rowCenters.length;
+})();
 LAYOUT.large.rows = LAYOUT.large.rowCenters.length;
+LAYOUT.medium.rows = LAYOUT.medium.rowCenters.length;
 LAYOUT.small.rows = LAYOUT.small.numRows;
 LAYOUT.large.perPage = LAYOUT.large.cols * LAYOUT.large.rows;
+LAYOUT.medium.perPage = LAYOUT.medium.cols * LAYOUT.medium.rows;
 LAYOUT.small.perPage = LAYOUT.small.cols * LAYOUT.small.rows;
 function rowCenterY(L,row){ return L.rowCenters ? L.rowCenters[row] : (L.firstRowY + row*L.rowPitch); }
 
@@ -303,9 +512,7 @@ let data=[]; // rows for the currently selected size: {type,prefix,name,thc,pair
 const rowsEl=document.getElementById('rows');
 const sizeEl=document.getElementById('labelSize');
 const printroot=document.getElementById('printroot');
-const chkToBox=document.getElementById('chkToBox');
-const chkBoxToLarge=document.getElementById('chkBoxToLarge');
-const chkBoxToSmall=document.getElementById('chkBoxToSmall');
+const chkSync=document.getElementById('chkSync');
 
 function blankRow(){return {type:"Sativa",custom:"",name:"",thc:"",thcMode:"THC"};}
 function defaultRows(){return [{type:"Sativa",custom:"",name:"",thc:"",thcMode:"THC"},{type:"Hybrid",custom:"",name:"",thc:"",thcMode:"THC"},{type:"Indica",custom:"",name:"",thc:"",thcMode:"THC"}];}
@@ -317,34 +524,314 @@ function typeText(r){ const c=(r.custom||'').trim(); return c ? c : r.type; }
 // THC line: "THC" mode wraps the value (THC:xx% on large, xx% on small); "NONE" mode shows the raw custom value
 function thcText(r,isSmall){ const v=(r.thc||'').trim(); if(!v) return ''; if(r.thcMode==='NONE') return v; return isSmall ? (v+'%') : ('THC:'+v+'%'); }
 
+const SHEETS=__SHEETS__;
+const SHEET_IMG=__SHEET_IMG__;
+/* ==================== SHEETS — coupons and price signs rebuilt from the Photoshop files ====================
+   Four pages that used to be edited in Photoshop: Mix & Match coupons, SALE coupons, % off
+   coupons (all legal paper, sideways) and the price signs (letter). SHEETS holds, for every
+   coupon, where each piece of text sits in the PSD's own pixels, and each page is drawn as one
+   SVG in that space - so it prints as sharp vector type. build-assets/extract_sheets.py reads
+   those numbers out of the PSDs; nothing here is eyeballed.
+   Every coupon's outline is its own picture, which is what lets a row be taken off the page.
+   A row is {slot, ...its text}; slot says which place on the sheet it belongs to.            */
+const SVGNS='http://www.w3.org/2000/svg';
+const SHEET_BY={}; SHEETS.forEach(function(s){ SHEET_BY['sheet_'+s.key]=s; });
+// fonts that could not be bundled are used from the PC when it has them, with a plain stand-in
+const SHEET_FAM={SheetPrice:"'SheetPrice'",SheetStub:"'SheetStub'",LabelFont:"'LabelFont'",
+  SheetAbril:"'SheetAbril',Georgia,serif",SheetFor:"'SheetFor','LabelFont',sans-serif"};
+function sheetDefaults(sh){ return sh.items.map(function(it,i){ return Object.assign({slot:i},it.d); }); }
+function svgEl(name,attrs,parent){ const e=document.createElementNS(SVGNS,name); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function midSplit(str){   // break at the space nearest the middle, the way "Mix &" / "Match" was broken
+  let best=-1; const mid=str.length/2;
+  for(let p=str.indexOf(' ');p>=0;p=str.indexOf(' ',p+1)) if(best<0||Math.abs(p-mid)<Math.abs(best-mid)) best=p;
+  return best<0?[str]:[str.slice(0,best).trim(),str.slice(best+1).trim()];
+}
+
+function renderSheet(pageEl,sh,rows){
+  const svg=svgEl('svg',{viewBox:'0 0 '+sh.w+' '+sh.h,width:'100%',height:'100%','xml:space':'preserve'},pageEl);
+  svg.style.display='block'; svg.style.whiteSpace='pre';
+  const probe=svgEl('text',{x:0,y:-900,'font-size':100},svg);
+  // advance of a string in ems, with no tracking - everything else is arithmetic on this
+  function adv(str,fam){
+    if(!str) return 0; probe.setAttribute('font-family',SHEET_FAM[fam]);
+    if(/^\s+$/.test(str)){   // a space on its own measures as nothing - measure it between two letters
+      probe.textContent='n'+str+'n'; const a=probe.getComputedTextLength(); probe.textContent='nn'; return (a-probe.getComputedTextLength())/100; }
+    probe.textContent=str; return probe.getComputedTextLength()/100;
+  }
+  const val=function(r,k){ return String(r[k]==null?'':r[k]).trim(); };
+  const pic=function(name,b){ svgEl('image',{href:SHEET_IMG[name],x:b[0],y:b[1],width:b[2],height:b[3]},svg); };
+  // white first, wide, then black on top: Photoshop's "outside stroke" that clears the frame behind the text
+  function haloed(halo,scale,make){ if(halo) make({fill:'#fff',stroke:'#fff','stroke-width':(2*halo/scale).toFixed(2),'stroke-linejoin':'round'}); make({fill:'#000'}); }
+
+  const DRAW={
+    /* a picture kept exactly as Photoshop drew it ("for", "reg: $", the sign header and ornament) */
+    I:function(s,r){ if(s['if'] && !r[s['if']]) return; pic(s.img,s.box); },
+
+    /* one or two centred lines in one face: stubs, the signs' small print */
+    T:function(s,r){
+      let str=val(r,s.k); if(!str) return; if(s.caps) str=str.toUpperCase();
+      const trAt=function(i){ return Array.isArray(s.tr)?s.tr[Math.min(i,s.tr.length-1)]:(s.tr||0); };
+      const unit=function(t){ let u=adv(t,s.f); for(let i=0;i<t.length;i++) u+=trAt(i); return u; };
+      const scale=Math.hypot(s.m[0],s.m[1])||1;
+      const lines=(s.lines>1)?midSplit(str):[str];
+      // room: a figure if the sheet gives one, otherwise exactly what the PSD's own wording takes up
+      const room=s.room?s.room/scale:Math.max.apply(null,((s.lines>1)?midSplit(s.ref):[s.ref]).map(unit))*s.size;
+      const size=Math.min(s.size,room/Math.max(0.05,Math.max.apply(null,lines.map(unit))));
+      const lead=(s.lead||0)*(size/s.size), y0=(s.lines>1&&lines.length===1)?s.lead/2:0;
+      haloed(s.halo,scale,function(paint){
+        const t=svgEl('text',Object.assign({transform:'matrix('+s.m.join(',')+')','text-anchor':'middle','font-family':SHEET_FAM[s.f],'font-size':size.toFixed(3)},paint),svg);
+        lines.forEach(function(line,k){
+          // Photoshop centres a line on its letters plus their tracking; nx is the half-step that matches it
+          const x=((s.nx||0)*trAt(line.length-1)*size).toFixed(3), y=(y0+k*lead).toFixed(3);
+          if(Array.isArray(s.tr)){
+            const row=svgEl('tspan',{x:x,y:y},t);
+            for(let i=0;i<line.length;i++) svgEl('tspan',{'letter-spacing':(trAt(i)*size).toFixed(3)},row).textContent=line[i];
+          } else svgEl('tspan',{x:x,y:y,'letter-spacing':(trAt(0)*size).toFixed(3)},t).textContent=line;
+        });
+      });
+    },
+
+    /* the Algerian price. Short ("$20"): every character full size. Longer ("$100"): the currency
+       sign drops to the smaller size and pulls in tight and a "1" tucks toward the next digit - the
+       two looks the PSDs themselves use. Wider than the PSD's own price: scaled down to that width. */
+    P:function(s,r){
+      const price=val(r,s.k).toUpperCase(); if(!price) return; const P=sh.price;   // Algerian has capitals only
+      function set(el,str,k){
+        while(el.firstChild) el.removeChild(el.firstChild);
+        const long=str.length>=4, small=long && /^[$¢£€]/.test(str);
+        for(let j=0;j<str.length;j++){
+          const first=(j===0&&small), size=(first?P.sym.size:P.size)*k;
+          const track=first?P.sym.tracking:(long&&str[j]==='1'&&j<str.length-1)?P.tuck:0;
+          const ts=svgEl('tspan',{'font-size':size.toFixed(2)},el);
+          if(track) ts.setAttribute('letter-spacing',(track*size).toFixed(2));
+          ts.textContent=str[j];
+        }
+        return el.getComputedTextLength();
+      }
+      const el=svgEl('text',{x:s.x,y:s.y,'text-anchor':'middle','font-family':SHEET_FAM.SheetPrice,fill:'#000'},svg);
+      const room=set(el,P.ref,1)*1.02, wide=set(el,price,1);
+      if(wide>room) set(el,price,room/wide);
+    },
+
+    /* quantity + the word "for": moved together so the pair stays centred where the PSD had it */
+    Q:function(s,r){
+      const qty=val(r,s.k).toUpperCase(), fw=s.box[2];
+      const w0=adv(s.ref,'SheetPrice')*s.size, gap=s.box[0]-(s.x+w0/2), centre=((s.x-w0/2)+(s.box[0]+fw))/2;
+      let size=s.size, w=adv(qty,'SheetPrice')*size;
+      const room=fw+gap+w0*2.6;                       // about a 3-digit quantity before it has to shrink
+      if(w+gap+fw>room){ const k=(room-gap-fw)/w; size*=k; w*=k; }
+      const left=centre-(w+gap+fw)/2;
+      if(qty) svgEl('text',{x:(left+w/2).toFixed(2),y:s.y,'text-anchor':'middle','font-family':SHEET_FAM.SheetPrice,'font-size':size.toFixed(2),fill:'#000'},svg).textContent=qty;
+      pic(s.img,[(left+w+gap).toFixed(2),s.box[1],fw,s.box[3]]);
+    },
+
+    /* "30%" over "OFF": two centred lines, each its own size, each shrinking on its own if it has to */
+    T2:function(s,r){
+      const a=val(r,s.k1), b=val(r,s.k2);
+      const room=Math.max(adv(s.ref1,s.f)*s.s1,adv(s.ref2,s.f)*s.s2)*1.2;
+      const t=svgEl('text',{transform:'matrix('+s.m.join(',')+')','text-anchor':'middle','font-family':SHEET_FAM[s.f],fill:'#000'},svg);
+      [[a,s.s1,0],[b,s.s2,s.lead]].forEach(function(L){
+        if(!L[0]) return;
+        const size=Math.min(L[1],room/Math.max(0.05,adv(L[0],s.f)));
+        svgEl('tspan',{x:0,y:L[2],'font-size':size.toFixed(3)},t).textContent=L[0];
+      });
+    },
+
+    /* the one coupon that sets both on a single line ("30% off"): the number big, the rest a little smaller */
+    J:function(s,r){
+      const str=(val(r,s.k1)+' '+val(r,s.k2)).trim(); if(!str) return;
+      const n=(/^[\d.,]+/.exec(str)||[''])[0].length;
+      const el=svgEl('text',{transform:'matrix('+s.m.join(',')+')','text-anchor':'middle','font-family':SHEET_FAM[s.f],fill:'#000'},svg);
+      function set(k){
+        while(el.firstChild) el.removeChild(el.firstChild);
+        if(n) svgEl('tspan',{'font-size':(s.s1*k).toFixed(3)},el).textContent=str.slice(0,n);
+        if(n<str.length) svgEl('tspan',{'font-size':(s.s2*k).toFixed(3)},el).textContent=str.slice(n);
+        return el.getComputedTextLength();
+      }
+      const room=(adv(s.ref.slice(0,s.n1),s.f)*s.s1+adv(s.ref.slice(s.n1),s.f)*s.s2)*1.02, wide=set(1);
+      if(wide>room) set(room/wide);
+    },
+
+    /* a sign's main line. With no header it is a price standing alone ("$45"), big. With the header on
+       it is the smaller mix-and-match line ("2 for $30"). A line with spaces in it is set the way the
+       PSD sets that one: the word "for" in its own condensed face, squashed to 80% height and lifted off
+       the baseline, and the currency sign a touch smaller and lifted a little too. Each piece is placed by hand so the squash can apply to one word.
+       Either way the line shrinks to stay inside the frame. */
+    M:function(s,r){
+      const str=val(r,s.k); if(!str) return; const st=sh.main, pos=r.head?s.B:s.A;
+      let toks;
+      if(!/\s/.test(str)) toks=[{txt:str,fam:'LabelFont',k:1,vs:1,tr:st.tr}];
+      else toks=str.split(/(\s+|\$)/).filter(function(p){ return p!==''; }).map(function(part,i,all){
+        // the space in front of "for" belongs to that word's face, as it does in the PSD
+        if(/^\s+$/.test(part)) return /^for$/i.test(all[i+1]||'') ? {txt:' ',fam:'SheetFor',k:st.forScale,vs:1,tr:0} : {txt:' ',fam:'LabelFont',k:st.gapScale,vs:1,tr:0};
+        if(part==='$') return {txt:part,fam:'LabelFont',k:st.symScale,vs:1,tr:0,rise:st.symRise};
+        if(/^for$/i.test(part)) return {txt:part,fam:'SheetFor',k:st.forScale,vs:st.forVs,tr:0,rise:st.forRise};
+        return {txt:part,fam:'LabelFont',k:1,vs:1,tr:i===0?st.tr:0};
+      });
+      let total=0;
+      toks.forEach(function(t){ t.w=(adv(t.txt,t.fam)+t.tr*t.txt.length)*pos.size*t.k; total+=t.w; });
+      const fit=Math.min(1,st.room/Math.max(1,total));
+      haloed(st.halo,1,function(paint){
+        let x=pos.x-total*fit/2;
+        toks.forEach(function(t){
+          const size=pos.size*t.k*fit;
+          if(t.txt!==' ') svgEl('text',Object.assign({transform:'translate('+x.toFixed(2)+','+(pos.y-(t.rise||0)*pos.size*fit).toFixed(2)+') scale(1,'+t.vs+')','font-family':SHEET_FAM[t.fam],
+            'font-size':size.toFixed(2),'letter-spacing':(t.tr*size).toFixed(2)},paint),svg).textContent=t.txt;
+          x+=t.w*fit;
+        });
+      });
+    }
+  };
+
+  rows.forEach(function(r){
+    const it=sh.items[r.slot]; if(!it) return;
+    it.art.forEach(function(a){ pic(a[0],a.slice(1)); });
+    it.s.forEach(function(s){ DRAW[s.t](s,r); });
+  });
+  probe.remove();
+  return svg;
+}
+
+function curSheet(){ return SHEET_BY[sizeEl.value]||null; }
+// one entry in the Label size list per sheet
+SHEETS.forEach(function(s){ const o=document.createElement('option'); o.value='sheet_'+s.key; o.textContent=s.label; sizeEl.appendChild(o); });
+
+// The sheet faces load a beat after the page, and the fit measures wrong until they have, so
+// the sheet is drawn again once they arrive. This is also where we learn whether a face that
+// is only borrowed from the PC is actually there.
+const SHEET_FONT_OK={};
+const SHEET_NEEDS={off:[['SheetAbril','Abril Fatface','all of its text']],signs:[['SheetFor','Sardonyx','the word “for”']]};
+function hookSheetFonts(){
+  if(window.__sheetFonts || !document.fonts || !document.fonts.load) return;
+  window.__sheetFonts=true;
+  Promise.all(['SheetPrice','SheetStub','SheetAbril','SheetFor'].map(function(f){
+    return document.fonts.load('32px '+f).then(function(l){ SHEET_FONT_OK[f]=l.length>0 && l[0].status==='loaded'; },function(){ SHEET_FONT_OK[f]=false; });
+  })).then(function(){ if(curSheet()){ build(); sheetFontNote(); } });
+}
+function sheetFontNote(){
+  const el=document.getElementById('sheetFontNote'), sh=curSheet(); if(!el) return;
+  const miss=((sh && SHEET_NEEDS[sh.key])||[]).filter(function(n){ return SHEET_FONT_OK[n[0]]===false; });
+  el.style.display=miss.length?'block':'none';
+  el.textContent=miss.length?('⚠ This PC does not have the font “'+miss[0][1]+'” that this sheet uses, so '+miss[0][2]+' will print in a stand-in font. It prints correctly from a PC that has it.'):'';
+}
+function sheetHint(){
+  const el=document.getElementById('hintSheet'), sh=curSheet();
+  if(el && sh){
+    const legal=sh.paper[0]>sh.paper[1];
+    el.innerHTML='One row per '+sh.unit+', named by its place on the sheet (<b>column-row</b>, so 3-2 is the third column, second one down). The top <b>All</b> row changes every one at once. <b>×</b> takes a '+sh.unit+
+      ' off the page to save ink; <b>+ Add row</b> puts it back. Prints on <b>'+(legal?'legal':'letter')+'</b> paper'+(legal?', sideways — load legal and pick it in the print window.':'.');
+  }
+  sheetFontNote();
+}
+function buildSheet(){
+  const sh=curSheet(); hookSheetFonts();
+  const pg=document.createElement('div'); pg.className='page'; pg.style.width=sh.paper[0]+'in'; pg.style.height=sh.paper[1]+'in'; printroot.appendChild(pg);
+  renderSheet(pg,sh,data);
+  const paper=sh.paper[0]>sh.paper[1]?'legal sheet, sideways':'letter sheet';
+  document.getElementById('count').textContent = data.length===0 ? ('Nothing on the sheet — “+ Add row” puts a '+sh.unit+' back')
+    : (data.length+' of '+sh.items.length+' '+sh.unit+'s · 1 '+paper);
+}
+// "+ Add row" on a sheet puts back the first coupon that was taken off, in its own place
+function sheetAddRow(){
+  const sh=curSheet(), have={}; data.forEach(function(r){ have[r.slot]=1; });
+  for(let i=0;i<sh.items.length;i++) if(!have[i]){
+    let at=data.findIndex(function(r){ return r.slot>i; }); if(at<0) at=data.length;
+    data.splice(at,0,Object.assign({slot:i},sh.items[i].d)); return at;
+  }
+  return -1;
+}
+// the typing grid: an "All" row that writes to every coupon still on the sheet, then one row each
+function renderSheetRows(){
+  const sh=curSheet();
+  function picker(col,first){
+    const sel=document.createElement('select'); sel.className='cellinput sheetcell';
+    (first?[first]:[]).concat(col.options).forEach(function(o){ const op=document.createElement('option'); op.value=o[0]; op.textContent=o[1]; sel.appendChild(op); });
+    return sel;
+  }
+  const all=document.createElement('tr'); all.className='sheetall';
+  const lab=document.createElement('td'); lab.className='ccol-id'; lab.textContent='All '+sh.items.length; all.appendChild(lab);
+  sh.cols.forEach(function(col,k){
+    const td=document.createElement('td'); td.className='ccol-'+col.cls;
+    const pick=col.cls==='pick', inp=pick?picker(col,['\u0000','set all…']):document.createElement('input');
+    if(!pick){ inp.className='cellinput'; inp.type='text'; inp.placeholder=col.all; }
+    inp.classList.remove('sheetcell');
+    inp.title='Whatever you set here goes onto every '+sh.unit+' on the sheet';
+    inp.addEventListener(pick?'change':'input',function(){
+      if(inp.value==='\u0000') return;
+      data.forEach(function(r){ if(sh.items[r.slot].d[col.k]!==undefined) r[col.k]=inp.value; });
+      rowsEl.querySelectorAll('tr[data-idx] .sheetcell[data-k="'+col.k+'"]').forEach(function(el){ if(!el.disabled) el.value=inp.value; });
+      build();
+    });
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter'||(!pick&&e.key==='ArrowDown')){ e.preventDefault(); focusCell(0,k,'end'); } });
+    td.appendChild(inp); all.appendChild(td);
+  });
+  all.appendChild(document.createElement('td'));
+  rowsEl.appendChild(all);
+  data.forEach(function(r,i){
+    const it=sh.items[r.slot], tr=document.createElement('tr'); tr.dataset.idx=i;
+    const id=document.createElement('td'); id.className='ccol-id'; id.textContent=it.id;
+    id.title='Column '+it.id.split('-')[0]+', row '+it.id.split('-')[1]+' on the sheet'; tr.appendChild(id);
+    sh.cols.forEach(function(col,k){
+      const td=document.createElement('td'); td.className='ccol-'+col.cls;
+      const pick=col.cls==='pick', inp=pick?picker(col):document.createElement('input');
+      if(!pick){ inp.className='cellinput sheetcell'; inp.type='text'; }
+      inp.dataset.k=col.k;
+      if(it.d[col.k]===undefined){ inp.disabled=true; inp.title='This '+sh.unit+' has no '+col.label.toLowerCase(); }   // e.g. the one coupon with no stub
+      else inp.value=r[col.k]==null?'':r[col.k];
+      inp.addEventListener(pick?'change':'input',function(){ r[col.k]=inp.value; build(); });
+      inp.addEventListener('keydown',function(e){ onCellKey(e,i,k); });
+      td.appendChild(inp); tr.appendChild(td);
+    });
+    const tdX=document.createElement('td'); tdX.className='col-x';
+    const x=document.createElement('button'); x.className='xbtn'; x.textContent='×'; x.title='Take this '+sh.unit+' off the page (saves ink) — “+ Add row” puts it back';
+    x.addEventListener('click',function(){ data.splice(i,1); renderRows(); build(); });
+    tdX.appendChild(x); tr.appendChild(tdX);
+    rowsEl.appendChild(tr);
+  });
+}
+
 /* ---------- spreadsheet-style keyboard navigation ---------- */
 function cellsOf(tr){
-  if(sizeEl.value==='box') return [tr.querySelector('.bcol-brand input'),tr.querySelector('.bcol-strain input'),tr.querySelector('.bcol-type input')];
+  if(curSheet()) return Array.from(tr.querySelectorAll('.sheetcell'));
+  if(sizeEl.value==='box') return [tr.querySelector('.bcol-brand input'),tr.querySelector('.bcol-strain input'),tr.querySelector('.bcol-stype input'),tr.querySelector('.bcol-type input')];
   return [tr.querySelector('.typesel'), tr.querySelector('td.col-name input'), tr.querySelector('td.col-thc input')];
 }
 function newRow(){ return sizeEl.value==='box' ? blankBoxRow() : blankRow(); }
+// box rows have a 4th typing cell (Strain type); the product sizes have 3
+function lastCol(){ return curSheet() ? curSheet().cols.length-1 : sizeEl.value==='box' ? 3 : 2; }
 function focusCell(r,c,caret){
-  if(r<0||c<0||c>2) return;
-  if(r>=data.length){ data.push(newRow()); renderRows(); build(); }
+  if(r<0||c<0||c>lastCol()) return;
+  if(r>=data.length){ if(curSheet()) return;   // a sheet only has the places it was drawn with
+    data.push(newRow()); renderRows(); build(); }
   const tr=rowsEl.querySelector('tr[data-idx="'+r+'"]'); if(!tr) return;
   const el=cellsOf(tr)[c]; if(!el) return;
   el.focus();
   if(el.tagName==='INPUT'){ const L=el.value.length; const p=(caret==='start')?0:L; try{el.setSelectionRange(p,p);}catch(e){} }
 }
+// Enter from a cell that isn't part of the arrow-key grid (Custom, THC mode, Case number):
+// go straight to the next row's name box, creating that row if we're at the bottom.
+function enterNextRow(e,r){
+  if(e.key!=='Enter') return;
+  e.preventDefault();
+  focusCell(r+1,1,'end');
+}
 function onCellKey(e,r,c){
   const el=e.target, isInput=el.tagName==='INPUT';
   const atEnd = !isInput || (el.selectionStart===el.value.length && el.selectionStart===el.selectionEnd);
   const atStart = !isInput || (el.selectionStart===0 && el.selectionEnd===0);
-  const combo = (c===0 && sizeEl.value!=='box'); // strain dropdown: leave Up/Down/Enter to it (not box brand input)
-  if(!combo && (e.key==='ArrowDown'||e.key==='Enter')){ e.preventDefault(); focusCell(r+1,c); }
+  const combo = el.tagName==='SELECT'; // a dropdown keeps Up/Down for changing it
+  if(e.key==='Enter'){ e.preventDefault(); focusCell(r+1,c); }   // Enter: next row, adding one at the end
+  else if(!combo && e.key==='ArrowDown'){ e.preventDefault(); focusCell(r+1,c); }
   else if(!combo && e.key==='ArrowUp'){ e.preventDefault(); focusCell(r-1,c); }
-  else if(e.key==='ArrowRight' && atEnd){ e.preventDefault(); if(c<2) focusCell(r,c+1,'start'); else focusCell(r+1,0,'start'); }
-  else if(e.key==='ArrowLeft' && atStart){ e.preventDefault(); if(c>0) focusCell(r,c-1,'end'); else if(r>0) focusCell(r-1,2,'end'); }
+  else if(e.key==='ArrowRight' && atEnd){ e.preventDefault(); if(c<lastCol()) focusCell(r,c+1,'start'); else focusCell(r+1,0,'start'); }
+  else if(e.key==='ArrowLeft' && atStart){ e.preventDefault(); if(c>0) focusCell(r,c-1,'end'); else if(r>0) focusCell(r-1,lastCol(),'end'); }
 }
 
 function renderRows(){
   rowsEl.innerHTML="";
   renderHeader();
+  setTimeout(crittersSync,0);   // one catmoeba per row
+  if(curSheet()){ renderSheetRows(); return; }
   if(sizeEl.value==='box'){ data.forEach((r,i)=>rowsEl.appendChild(renderBoxRow(r,i))); return; }
   const small=sizeEl.value==='small';
   data.forEach((r,i)=>{
@@ -356,35 +843,45 @@ function renderRows(){
     // custom entry — overrides the SATIVA/HYBRID/INDICA word (blank = use the dropdown word)
     const pin=document.createElement('input');pin.className='typeprefix';pin.type='text';pin.placeholder='Custom';pin.value=r.custom||'';
     pin.title='Custom wording that replaces the strain word — the dropdown still sets the color';
-    pin.addEventListener('input',()=>{r.custom=pin.value;build();});
+    pin.addEventListener('input',()=>{r.custom=pin.value;linkFields(sizeEl.value,r.name,{custom:r.custom});build();});
+    pin.addEventListener('keydown',e=>enterNextRow(e,i));
     // the strain dropdown (native, colored options) — always sets the color
     const sel=document.createElement('select');sel.className='typesel';sel.dataset.t=r.type;
     ["Sativa","Hybrid","Indica"].forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;o.style.color=COLORS[t];if(t===r.type)o.selected=true;sel.appendChild(o);});
-    sel.addEventListener('change',()=>{r.type=sel.value;sel.dataset.t=sel.value;build();});
+    sel.addEventListener('change',()=>{r.type=sel.value;sel.dataset.t=sel.value;syncTypeChange(sizeEl.value,r.name,sel.value);build();});
     sel.addEventListener('keydown',e=>onCellKey(e,i,0));
     twrap.append(pin,sel);
     tdT.appendChild(twrap);
 
     const tdN=document.createElement('td');tdN.className='col-name';
     const nin=document.createElement('input');nin.className='cellinput';nin.type='text';nin.placeholder='Strain name';nin.value=r.name;
-    nin.addEventListener('input',()=>{r.name=nin.value;refreshPairRow(i);build();});
+    let prevName=r.name;   // so a re-typed strain is followed, not orphaned, on the other sizes
+    nin.addEventListener('input',()=>{
+      linkRename(sizeEl.value,prevName,nin.value);
+      r.name=nin.value; prevName=nin.value;
+      linkFields(sizeEl.value,r.name,strainPatch(r),true);
+      refreshPairRow(i);build();
+    });
     nin.addEventListener('keydown',e=>onCellKey(e,i,1));
+    // catmoeba arrives once the name is committed - and so does the row on every other size
+    nin.addEventListener('blur',()=>{commitCritterName(r);linkCommit(sizeEl.value,r);});
     tdN.appendChild(nin);
 
     const tdC=document.createElement('td');tdC.className='col-thc';
     const w=document.createElement('div');w.className='thccell';
     const cin=document.createElement('input');cin.className='thcinput';cin.type='text';cin.placeholder='27';cin.value=r.thc;
-    cin.addEventListener('input',()=>{r.thc=cin.value;refreshPairRow(i);build();});
+    cin.addEventListener('input',()=>{r.thc=cin.value;linkFields(sizeEl.value,r.name,{thc:r.thc});refreshPairRow(i);build();});
     cin.addEventListener('keydown',e=>onCellKey(e,i,2));
     // mode: "THC" wraps the value (THC:xx% / xx%); "NONE" prints the value exactly as typed
     const tmode=document.createElement('select');tmode.className='thcmode';tmode.title='THC = format as THC%. NONE = show exactly what you type.';
     ["THC","NONE"].forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;if(m===(r.thcMode||'THC'))o.selected=true;tmode.appendChild(o);});
-    tmode.addEventListener('change',()=>{r.thcMode=tmode.value;build();});
+    tmode.addEventListener('change',()=>{r.thcMode=tmode.value;linkFields(sizeEl.value,r.name,{thcMode:r.thcMode});build();});
+    tmode.addEventListener('keydown',e=>enterNextRow(e,i));
     w.append(cin,tmode);tdC.appendChild(w);
 
     const tdX=document.createElement('td');tdX.className='col-x';
     const x=document.createElement('button');x.className='xbtn';x.textContent='×';x.title='Remove row';
-    x.addEventListener('click',()=>{data.splice(i,1);if(data.length===0)data.push(blankRow());renderRows();build();});
+    x.addEventListener('click',()=>{const nm=(data[i]&&data[i].name)||'';data.splice(i,1);syncDelete(sizeEl.value,nm);if(data.length===0)data.push(blankRow());renderRows();build();});
     tdX.appendChild(x);
 
     tr.append(tdT,tdN,tdC,tdX);
@@ -398,7 +895,8 @@ function buildCopyRow(r){
   const ctr=document.createElement('tr');ctr.className='copyrow';
   const c1=document.createElement('td');c1.colSpan=3;
   const cc=document.createElement('div');cc.className='copycell';
-  cc.innerHTML='<span class="cdot">&#8627;</span> Copy — prints a 2nd identical label directly below';
+  cc.innerHTML='<span class="cdot">&#8627;</span> Copy — prints a 2nd '
+    + (sizeEl.value==='combo' ? 'Large + 2 Small set' : 'identical label directly below');
   c1.appendChild(cc);
   const c2=document.createElement('td');c2.className='col-x';
   const cxb=document.createElement('button');cxb.className='xbtn';cxb.textContent='×';cxb.title="Remove this copy";
@@ -408,7 +906,9 @@ function buildCopyRow(r){
 function buildAddCopyRow(r){
   const atr=document.createElement('tr');atr.className='addcopy';
   const a1=document.createElement('td');a1.colSpan=4;
-  const ab=document.createElement('button');ab.className='addcopybtn';ab.textContent='+ Duplicate — print a 2nd copy directly below';
+  const ab=document.createElement('button');ab.className='addcopybtn';ab.textContent=(sizeEl.value==='combo')
+    ? '+ Duplicate — print a 2nd Large + 2 Small set'
+    : '+ Duplicate — print a 2nd copy directly below';
   ab.addEventListener('click',()=>{r.paired=true;renderRows();build();});
   a1.appendChild(ab);atr.appendChild(a1);return atr;
 }
@@ -441,6 +941,26 @@ function computeLayout(){
       const band=Math.floor(inPage/cols), col=inPage%cols, rowTop=band*2;
       placements.push({rec:r,page:pageIdx,col,row:rowTop});
       if(hasContent(r) && wantsCopy(r)) placements.push({rec:r,page:pageIdx,col,row:rowTop+1});
+    });
+  } else if(size==='combo'){
+    // one UNIT is a Large plus its two Smalls; a duplicated row prints a second unit
+    const C=LAYOUT.combo; let unit=0;
+    const place=(r)=>{
+      const page=Math.floor(unit/C.perPage), cy=C.rowCenters[unit%C.perPage];
+      placements.push({rec:r,page:page,sub:'large',x:C.largeX,y:cy});
+      placements.push({rec:r,page:page,sub:'small',x:C.smallX,y:cy-C.smallDY});
+      placements.push({rec:r,page:page,sub:'small',x:C.smallX,y:cy+C.smallDY});
+      unit++;
+    };
+    data.forEach(r=>{ place(r); if(hasContent(r)&&wantsCopy(r)) place(r); });
+  } else if(size==='medium'){
+    // 2 columns x 4 rows, filled row-major (left-to-right, then down). A duplicated label
+    // simply takes the next cell in that order.
+    const per=L.perPage; let cursor=0;
+    const place=(r,idx)=>({rec:r,page:Math.floor(idx/per),col:(idx%per)%cols,row:Math.floor((idx%per)/cols)});
+    data.forEach(r=>{
+      placements.push(place(r,cursor)); cursor++;
+      if(hasContent(r) && wantsCopy(r)){ placements.push(place(r,cursor)); cursor++; }
     });
   } else {
     // large: single column; a duplicated label prints in the cell directly below (kept on the same page)
@@ -488,7 +1008,7 @@ function makeLabel(rec,L){
   // frame as a real <img> so it prints even when the browser's "background graphics" is off
   const fimg=document.createElement('img');
   fimg.className='lframe';
-  fimg.src=(L===LAYOUT.large?FRAME_LARGE:FRAME_SMALL);
+  fimg.src=(L===LAYOUT.small?FRAME_SMALL:FRAME_LARGE);   // Large & Medium share the ornate frame
   el.appendChild(fimg);
   const color=COLORS[rec.type]||'#111';  // color always from the Sativa/Hybrid/Indica dropdown
   const shadow=outlineShadow(L.strokePx/2,'#ffffff');
@@ -520,12 +1040,26 @@ function makeLabel(rec,L){
   return el;
 }
 
-// vertical cut guides at the column boundaries, in the top and bottom margins (small labels)
+// COMBO: one guide. The shared cut splits the Large from the Smalls; the Smalls'
+// far edge is the paper edge, and the loop below drops guides that land there.
+function addComboCutMarks(pageEl){
+  const C=LAYOUT.combo, tick=0.22;
+  [C.cutX, C.smallX+LAYOUT.small.cellW/2].forEach(x=>{
+    if(x<=0.05||x>=8.45) return;
+    ['top','bottom'].forEach(side=>{
+      const m=document.createElement('div');m.className='cutmark';
+      m.style.left=x+'in';m.style.height=tick+'in';m.style[side]='0';
+      pageEl.appendChild(m);
+    });
+  });
+}
+// vertical cut guides at the column boundaries, in the top and bottom margins
 function addCutMarks(pageEl,L){
   const c=L.colCenters, p=(c.length>1)?(c[1]-c[0]):L.cellW;
   const xs=[c[0]-p/2]; c.forEach(cx=>xs.push(cx+p/2));   // one boundary on each side of every column
   const tick=0.22;
   xs.forEach(x=>{
+    if(x<=0.05 || x>=8.45) return;   // skip guides that land on the paper edge (no cut needed there)
     ['top','bottom'].forEach(side=>{
       const m=document.createElement('div');m.className='cutmark';
       m.style.left=x+'in';m.style.height=tick+'in';m.style[side]='0';
@@ -534,7 +1068,7 @@ function addCutMarks(pageEl,L){
   });
 }
 /* ---------- box label (Rollo 4x2 inventory label) ---------- */
-function blankBoxRow(){ return {brand:"", strain:"", type:"", count:1}; }
+function blankBoxRow(){ return {brand:"", strain:"", stype:"", type:"", count:1}; }
 function boxHasContent(r){ return !!((r.brand||'').trim()||(r.strain||'').trim()||(r.type||'').trim()); }
 // seed Box from Large ONCE (first time Box is ever opened). After that, cross-label linking
 // (the checkboxes) is the only thing that moves names between sizes — so re-opening Box never
@@ -555,12 +1089,17 @@ function syncBoxFromLarge(){
 function setPageSize(){
   var st=document.getElementById('pageStyle');
   if(!st){ st=document.createElement('style'); st.id='pageStyle'; document.head.appendChild(st); }
-  st.textContent = (sizeEl.value==='box') ? '@page{size:4in 2in;margin:0}' : '@page{size:letter;margin:0}';
+  st.textContent = (sizeEl.value==='box') ? '@page{size:4in 2in;margin:0}'
+                 : curSheet() ? '@page{size:'+curSheet().paper[0]+'in '+curSheet().paper[1]+'in;margin:0}'   // legal sideways, or letter
+                 : '@page{size:letter;margin:0}';
 }
 function renderHeader(){
   var tr=document.querySelector('.grid thead tr'); if(!tr) return;
-  if(sizeEl.value==='box'){
-    tr.innerHTML='<th class="bcol-brand">Brand</th><th class="bcol-strain">Strain</th><th class="bcol-type">Type</th><th class="bcol-case">Case number</th><th class="col-x"></th>';
+  if(curSheet()){
+    const sh=curSheet();
+    tr.innerHTML='<th class="ccol-id">'+sh.unit.charAt(0).toUpperCase()+sh.unit.slice(1)+'</th>'+sh.cols.map(function(c){ return '<th class="ccol-'+c.cls+'">'+c.label+'</th>'; }).join('')+'<th class="col-x"></th>';
+  } else if(sizeEl.value==='box'){
+    tr.innerHTML='<th class="bcol-brand">Brand</th><th class="bcol-strain">Strain</th><th class="bcol-stype">Strain type</th><th class="bcol-type">Product type</th><th class="bcol-case">Case number</th><th class="bcol-copy"></th><th class="col-x"></th>';
   } else {
     tr.innerHTML='<th class="col-type">Strain type</th><th class="col-name">Strain name</th><th class="col-thc">THC %</th><th class="col-x"></th>';
   }
@@ -571,36 +1110,100 @@ function renderBoxRow(r,i){
   function mkIn(ph,val){ var el=document.createElement('input'); el.className='cellinput'; el.type='text'; el.placeholder=ph; el.value=val||''; return el; }
   var tdB=mkTd('bcol-brand'), bin=mkIn('Brand',r.brand);
   bin.addEventListener('input',function(){r.brand=bin.value;build();}); bin.addEventListener('keydown',function(e){onCellKey(e,i,0);}); tdB.appendChild(bin);
-  var tdS=mkTd('bcol-strain'), swrap=document.createElement('div'); swrap.className='strainwrap';
-  var sin=mkIn('Strain',r.strain);
-  sin.addEventListener('input',function(){r.strain=sin.value;build();}); sin.addEventListener('keydown',function(e){onCellKey(e,i,1);});
-  var same=document.createElement('button'); same.className='samebtn'; same.textContent='＋'; same.title='Add another strain — new row with the SAME brand & type (for a different strain/flavor)';
-  same.addEventListener('click',function(){
-    var ni=i+1; data.splice(ni,0,{brand:r.brand,strain:'',type:r.type,count:1}); renderRows(); build();
-    var tr2=rowsEl.querySelector('tr[data-idx="'+ni+'"]'); if(tr2){ var inp=tr2.querySelector('.bcol-strain input'); if(inp) inp.focus(); }
+  var tdS=mkTd('bcol-strain'), sin=mkIn('Strain',r.strain);
+  var prevStrain=r.strain;
+  sin.addEventListener('input',function(){
+    linkRename('box',prevStrain,sin.value);
+    r.strain=sin.value; prevStrain=sin.value; build();
   });
-  swrap.appendChild(sin); swrap.appendChild(same); tdS.appendChild(swrap);
+  sin.addEventListener('keydown',function(e){onCellKey(e,i,1);});
+  sin.addEventListener('blur',function(){commitCritterName(r);linkCommitBox(r);});
+  tdS.appendChild(sin);
+  var tdST=mkTd('bcol-stype'), stin=mkIn('','');
+  stin.value=r.stype||'';
+  stin.placeholder=strainInitial(strainTypeOf(r.strain))||'S/H/I';   // inherited value shows greyed
+  stin.title='Strain type for this label — pulled from your Large/Medium/Small labels automatically. '
+          + 'Type S, H, I (or Sativa/Hybrid/Indica) here to override it.';
+  stin.addEventListener('input',function(){
+    r.stype=stin.value;
+    var w=boxTypeWord(r.stype);            // S / H / I typed here also sets the other labels
+    if(w) syncTypeChange('box',r.strain,w);
+    build();
+  });
+  stin.addEventListener('keydown',function(e){onCellKey(e,i,2);}); tdST.appendChild(stin);
   var tdT=mkTd('bcol-type'), tin=mkIn('1g pre-roll',r.type);
-  tin.addEventListener('input',function(){r.type=tin.value;build();}); tin.addEventListener('keydown',function(e){onCellKey(e,i,2);}); tdT.appendChild(tin);
+  tin.addEventListener('input',function(){r.type=tin.value;build();}); tin.addEventListener('keydown',function(e){onCellKey(e,i,3);}); tdT.appendChild(tin);
   var tdC=mkTd('bcol-case'), wrap=document.createElement('div'); wrap.className='casecell';
   var cnt=mkIn('1', String(r.count||1)); cnt.className='cellinput casecount'; cnt.title='Case size — how many in the case';
   cnt.addEventListener('input',function(){ r.count=Math.max(1,parseInt(cnt.value.replace(/[^0-9]/g,''),10)||1); cnt.value=r.count; build(); });
+  cnt.addEventListener('keydown',function(e){ enterNextRow(e,i); });
   var dup=document.createElement('button'); dup.className='dupbtn'; dup.textContent='＋ Case'; dup.title='Add one more of this label to the case (grows the case number)';
   dup.addEventListener('click',function(){ r.count=(parseInt(r.count,10)||1)+1; cnt.value=r.count; build(); });
   wrap.appendChild(cnt); wrap.appendChild(dup); tdC.appendChild(wrap);
+  // Copy brand: new row below carrying the SAME brand & type (same product from the same brand,
+  // different strain/flavor — common for an intake/delivery). Strain left blank & focused.
+  var tdCopy=mkTd('bcol-copy'), copy=document.createElement('button'); copy.className='copybrandbtn'; copy.textContent='⧉ Duplicate';
+  copy.title='New row with the SAME brand & type — just enter a different strain/flavor';
+  copy.addEventListener('click',function(){
+    var ni=i+1; data.splice(ni,0,{brand:r.brand,strain:'',stype:r.stype||'',type:r.type,count:1}); renderRows(); build();
+    var tr2=rowsEl.querySelector('tr[data-idx="'+ni+'"]'); if(tr2){ var inp=tr2.querySelector('.bcol-strain input'); if(inp) inp.focus(); }
+  });
+  tdCopy.appendChild(copy);
   var tdX=mkTd('col-x'), x=document.createElement('button'); x.className='xbtn'; x.textContent='×'; x.title='Remove row';
-  x.addEventListener('click',function(){ data.splice(i,1); if(data.length===0) data.push(blankBoxRow()); renderRows(); build(); }); tdX.appendChild(x);
-  tr.appendChild(tdB); tr.appendChild(tdS); tr.appendChild(tdT); tr.appendChild(tdC); tr.appendChild(tdX);
+  x.addEventListener('click',function(){ var nm=(data[i]&&data[i].strain)||''; data.splice(i,1); syncDelete(sizeEl.value,nm); if(data.length===0) data.push(blankBoxRow()); renderRows(); build(); }); tdX.appendChild(x);
+  tr.appendChild(tdB); tr.appendChild(tdS); tr.appendChild(tdST); tr.appendChild(tdT); tr.appendChild(tdC); tr.appendChild(tdCopy); tr.appendChild(tdX);
   return tr;
+}
+// shrink the strain text until it fits the box in BOTH width and height. Because the text is
+// allowed to wrap, a long name settles onto two lines at a readable size instead of a tiny
+// one-line squeeze; a short name stays on one line at the base size.
+function fitStrain(el, maxH){
+  // el is width:100% of its box, so text wraps automatically; scrollWidth only exceeds clientWidth
+  // when a single word can't wrap. Shrink until it fits the box height and has no word-overflow.
+  var size=parseFloat(el.dataset.base);
+  el.style.fontSize=size+'px';
+  var g=0;
+  while((el.scrollWidth>el.clientWidth+1 || el.scrollHeight>maxH) && size>6 && g<300){ size-=1; el.style.fontSize=size+'px'; g++; }
+}
+// (S)/(H)/(I) shown at the top-left of a box label. The strain type isn't stored on box rows,
+// so it comes from the Large/Medium/Small rows via the same cross-talk lookup used for publishing.
+function strainInitial(t){
+  var u=(t||'').trim().toLowerCase();
+  if(!u) return '';
+  if(u.indexOf('sativa')>=0) return 'S';
+  if(u.indexOf('hybrid')>=0) return 'H';
+  if(u.indexOf('indica')>=0) return 'I';
+  return u.charAt(0).toUpperCase();          // anything else: use its first letter
+}
+// full word, for the showroom board's colored pill
+function strainFull(t){
+  var i=strainInitial(t);
+  return i==='S' ? 'Sativa' : i==='H' ? 'Hybrid' : i==='I' ? 'Indica' : (t||'').trim();
+}
+// what this box row's strain type actually is: the typed override wins, otherwise the value
+// inherited from the Large/Medium/Small labels through cross-talk.
+function boxStrainType(r){
+  var typed=(r && r.stype ? String(r.stype) : '').trim();
+  return typed ? typed : strainTypeOf(r ? r.strain : '');
+}
+function boxTypeText(r){
+  var ini=strainInitial(boxStrainType(r));
+  var prod=(r.type||'').trim();
+  return (ini ? '('+ini+') ' : '') + prod;
 }
 function makeBoxLabel(r, idx, total){
   var el=document.createElement('div'); el.className='boxlabel';
-  var brand=document.createElement('div'); brand.className='bl-brand'; brand.textContent=(r.brand||''); brand.dataset.base=46;
-  var strain=document.createElement('div'); strain.className='bl-strain'; strain.textContent=(r.strain||''); strain.dataset.base=66;
-  var type=document.createElement('div'); type.className='bl-type'; type.textContent=(r.type||'');
+  var brand=document.createElement('div'); brand.className='bl-brand';
+  var brandTxt=document.createElement('span'); brandTxt.className='bl-brand-txt'; brandTxt.textContent=(r.brand||''); brandTxt.dataset.base=40;
+  brand.appendChild(brandTxt);
+  var strain=document.createElement('div'); strain.className='bl-strain';
+  var strainTxt=document.createElement('span'); strainTxt.className='bl-strain-txt'; strainTxt.textContent=(r.strain||''); strainTxt.dataset.base=66;
+  strain.appendChild(strainTxt);
+  var type=document.createElement('div'); type.className='bl-type'; type.textContent=boxTypeText(r); type.dataset.base=32;
   var cas=document.createElement('div'); cas.className='bl-case'; cas.textContent=idx+' of '+total;
   el.appendChild(brand); el.appendChild(strain); el.appendChild(type); el.appendChild(cas);
-  requestAnimationFrame(function(){ fitText(strain, 3.6*96); fitText(brand, 3.7*96); });
+  // brand box is (2 - 0.42 - 1.04)in tall, strain box (2 - 0.98 - 0.05)in — both wrap to a 2nd line and fit
+  requestAnimationFrame(function(){ fitStrain(strainTxt, 0.97*96); fitStrain(brandTxt, 0.54*96); fitText(type, 2.45*96); });
   return el;
 }
 /* ---------- cross-label linking: share strain names between Large / Small / Box ---------- */
@@ -622,51 +1225,244 @@ function mergeNamesIntoSize(size,names){
   if(added>0){ var real=store[size].filter(hasContent); if(real.length) store[size]=real; }
   return added;
 }
-// mirror the FINISHED strain names typed on `fromSize` into the linked target size(s).
-// Called only on label-size switch and when a checkbox is first ticked — never on every keystroke,
-// so partially-typed names (D, DR, DRE…) are not captured. Only ever writes to the non-active store.
-function syncLinks(fromSize){
-  var added=0, target='';
-  if(fromSize==='box'){
-    if(chkBoxToLarge.checked){ added+=mergeNamesIntoSize('large', strainsOfBox()); target='Large'; }
-    if(chkBoxToSmall.checked){ added+=mergeNamesIntoSize('small', strainsOfBox()); target=target?target+' & Small':'Small'; }
-  } else {
-    if(chkToBox.checked){ added+=mergeNamesIntoBox(namesOfSize(fromSize)); target='Box'; }
+// like mergeNamesIntoSize but carries the strain TYPE onto NEW rows (existing rows keep their type).
+function mergeInfosIntoSize(size,infos){
+  if(!store[size]) store[size]=defaultRows();
+  var have={}; store[size].forEach(function(r){ var k=(r.name||'').trim().toLowerCase(); if(k) have[k]=true; });
+  var added=0;
+  infos.forEach(function(it){ var k=it.name.toLowerCase(); if(!have[k]){ var row=blankRow(); row.name=it.name; row.type=it.type; store[size].push(row); have[k]=true; added++; } });
+  if(added>0){ var real=store[size].filter(hasContent); if(real.length) store[size]=real; }
+  return added;
+}
+// {name,type} for each unique strain on `fromSize` (box has no strain type -> default Sativa)
+function infosOf(fromSize){
+  var raw = (fromSize==='box')
+    ? (store.box||[]).map(function(r){return {name:(r.strain||'').trim(), type:'Sativa'};})
+    : (store[fromSize]||[]).map(function(r){return {name:(r.name||'').trim(), type:r.type||'Sativa'};});
+  var seen={},out=[];
+  raw.forEach(function(it){ var k=it.name.toLowerCase(); if(it.name && !seen[k]){ seen[k]=1; out.push(it); } });
+  return out;
+}
+// a strain TYPE was changed on `fromSize` (Sativa/Hybrid/Indica) -> update the same strain on the other
+// product sizes. Box has no strain type, so it is left alone. Only runs while Sync is on.
+function syncTypeChange(fromSize, nm, newType){
+  if(!chkSync.checked) return;
+  var key=(nm||'').trim().toLowerCase(); if(!key) return;
+  PRODUCT_SIZES.forEach(function(sz){
+    if(sz===fromSize || !store[sz]) return;
+    store[sz].forEach(function(r){ if((r.name||'').trim().toLowerCase()===key) r.type=newType; });
+  });
+}
+/* ---------- LIVE cross-talk ------------------------------------------------
+   Anything that describes the STRAIN travels with it the moment it is typed:
+   the strain name, its Sativa/Hybrid/Indica type, the custom wording, and the
+   THC value together with its THC/NONE mode.  Anything that describes a PRINT
+   JOB stays where it was entered: Small's paired copy, and Box's brand,
+   product type and case number.
+
+   New rows are mirrored when a name is COMMITTED (blur, or a size switch), not
+   on every keystroke, so half-typed names never spawn rows on the other sizes.
+   While a name is being re-typed the rename is followed across the sizes, so a
+   strain never leaves an orphan row behind.
+   --------------------------------------------------------------------------- */
+function strainPatch(r){ return {type:r.type, custom:r.custom||'', thc:r.thc||'', thcMode:r.thcMode||'THC'}; }
+// `soft` means a blank value is skipped, so an empty field never wipes a real
+// one; the field editors below push hard, so clearing a box does clear it everywhere.
+function applyStrain(target, patch, soft){
+  for(var k in patch){
+    var v=patch[k];
+    if(soft && k!=='type' && String(v||'').trim()==='') continue;
+    target[k]=v;
   }
-  return {added:added, target:target};
+}
+// copy strain-level fields onto the SAME strain in the other product sizes
+function linkFields(fromSize, nm, patch, soft){
+  if(!chkSync.checked) return;
+  var key=(nm||'').trim().toLowerCase(); if(!key) return;
+  PRODUCT_SIZES.forEach(function(sz){
+    if(sz===fromSize || !store[sz]) return;
+    store[sz].forEach(function(r){
+      if((r.name||'').trim().toLowerCase()===key) applyStrain(r, patch, soft);
+    });
+  });
+}
+// a strain was re-typed -> carry the rename everywhere instead of stranding a row
+function linkRename(fromSize, oldNm, newNm){
+  if(!chkSync.checked) return;
+  var okey=(oldNm||'').trim().toLowerCase(); if(!okey) return;
+  if(okey===(newNm||'').trim().toLowerCase()) return;
+  PRODUCT_SIZES.concat(['box']).forEach(function(sz){
+    if(sz===fromSize || !store[sz]) return;
+    var f=(sz==='box')?'strain':'name';
+    store[sz].forEach(function(r){ if((r[f]||'').trim().toLowerCase()===okey) r[f]=newNm; });
+  });
+}
+// first empty row on a size, so mirroring fills the blank starter rows instead
+// of stacking new ones underneath them
+function blankSlot(sz){
+  var hit=null;
+  (store[sz]||[]).forEach(function(r){ if(!hit && !(sz==='box'?boxHasContent(r):hasContent(r))) hit=r; });
+  return hit;
+}
+// Box's Strain-type box is free text; only push it back when it names one of the three
+function boxTypeWord(s){
+  var t=(s||'').trim(); if(!t) return '';
+  if(/^s/i.test(t)) return 'Sativa';
+  if(/^h/i.test(t)) return 'Hybrid';
+  if(/^i/i.test(t)) return 'Indica';
+  return '';
+}
+// a finished strain on a product size -> every other size carries it, same fields
+function linkCommit(fromSize, r){
+  if(!chkSync.checked) return;
+  var nm=(r.name||'').trim(); if(!nm) return;
+  var key=nm.toLowerCase(), patch=strainPatch(r);
+  PRODUCT_SIZES.forEach(function(sz){
+    if(sz===fromSize) return;
+    if(!store[sz]) store[sz]=defaultRows();
+    var hit=null;
+    store[sz].forEach(function(x){ if(!hit && (x.name||'').trim().toLowerCase()===key) hit=x; });
+    if(hit){ applyStrain(hit, patch, true); return; }
+    var row=blankSlot(sz);
+    if(!row){ row=blankRow(); store[sz].push(row); }
+    row.name=nm; applyStrain(row, patch, false);
+  });
+  if(!store.box) store.box=[];
+  var inBox=false;
+  store.box.forEach(function(b){ if((b.strain||'').trim().toLowerCase()===key) inBox=true; });
+  if(!inBox){
+    var slot=blankSlot('box');
+    if(slot) slot.strain=nm; else store.box.push({brand:'',strain:nm,stype:'',type:'',count:1});
+  }
+}
+// a finished strain typed on a BOX row -> give the product sizes a row for it
+function linkCommitBox(r){
+  if(!chkSync.checked) return;
+  var nm=(r.strain||'').trim(); if(!nm) return;
+  var key=nm.toLowerCase(), word=boxTypeWord(r.stype);
+  PRODUCT_SIZES.forEach(function(sz){
+    if(!store[sz]) store[sz]=defaultRows();
+    var hit=null;
+    store[sz].forEach(function(x){ if(!hit && (x.name||'').trim().toLowerCase()===key) hit=x; });
+    if(hit){ if(word) hit.type=word; return; }
+    var row=blankSlot(sz);
+    if(!row){ row=blankRow(); store[sz].push(row); }
+    row.name=nm; if(word) row.type=word;
+  });
+}
+// Catch-up pass for anything typed before the sizes were linked, or while Sync was
+// off: for each strain the first size that actually holds a value hands it to the
+// blanks. Never overwrites a value that is already there - only live edits do that.
+function reconcileStrainFields(){
+  if(!chkSync.checked) return;
+  var best={};
+  PRODUCT_SIZES.forEach(function(sz){
+    (store[sz]||[]).forEach(function(r){
+      var k=(r.name||'').trim().toLowerCase(); if(!k) return;
+      var b=best[k]||(best[k]={});
+      if(!b.type && r.type) b.type=r.type;
+      if(b.custom===undefined && (r.custom||'').trim()) b.custom=r.custom;
+      if(b.thc===undefined && (r.thc||'').trim()) b.thc=r.thc;
+      if(b.thcMode===undefined && r.thcMode && r.thcMode!=='THC') b.thcMode=r.thcMode;
+    });
+  });
+  PRODUCT_SIZES.forEach(function(sz){
+    (store[sz]||[]).forEach(function(r){
+      var k=(r.name||'').trim().toLowerCase(); if(!k) return;
+      var b=best[k]; if(!b) return;
+      if(b.type) r.type=b.type;
+      if(b.custom!==undefined && !(r.custom||'').trim()) r.custom=b.custom;
+      if(b.thc!==undefined && !(r.thc||'').trim()) r.thc=b.thc;
+      if(b.thcMode!==undefined && (!r.thcMode || r.thcMode==='THC')) r.thcMode=b.thcMode;
+    });
+  });
+}
+// a row was deleted on `fromSize` -> remove that strain from EVERY size, app-wide, so a deleted
+// strain never reappears when you switch pages. This is ALWAYS on (not tied to the Sync checkbox) —
+// deleting a strain is a global "I no longer want this strain" action. Skipped only if the source
+// still has that strain (e.g. another Box batch of it remains).
+function syncDelete(fromSize, nm){
+  var key=(nm||'').trim().toLowerCase(); if(!key) return;
+  var srcField=(fromSize==='box')?'strain':'name';
+  var srcStillHas=(store[fromSize]||[]).some(function(r){ return (r[srcField]||'').trim().toLowerCase()===key; });
+  if(srcStillHas) return;
+  PRODUCT_SIZES.concat(['box']).forEach(function(sz){
+    if(sz===fromSize || !store[sz]) return;
+    var field=(sz==='box')?'strain':'name';
+    store[sz]=store[sz].filter(function(r){ return (r[field]||'').trim().toLowerCase()!==key; });
+    if(store[sz].length===0) store[sz].push(sz==='box'?blankBoxRow():blankRow());
+  });
+}
+// unique, trimmed, non-empty names (dedupes within a size)
+function uniqNames(arr){ var seen={},out=[]; arr.forEach(function(s){ var k=(s||'').trim().toLowerCase(); if(k && !seen[k]){ seen[k]=1; out.push(s.trim()); } }); return out; }
+// collapse any accidental duplicate-named rows in a Large/Small size (keeps the first, keeps blank rows).
+// NOTE: never applied to Box — Box legitimately keeps multiple rows of one strain (separate batches).
+function dedupeSize(size){
+  var arr=store[size]; if(!arr) return;
+  var seen={}, out=[];
+  arr.forEach(function(r){
+    var k=(r.name||'').trim().toLowerCase();
+    if(k && seen[k]) return;   // drop a later row with the same name
+    if(k) seen[k]=1;
+    out.push(r);
+  });
+  if(out.length!==arr.length) store[size]=out;
+}
+// SMART three-way cross-talk. Takes the FINISHED strain names typed on the size we're leaving and
+// mirrors them (deduped) into the OTHER two sizes. Runs only on a label-size switch or when the Sync
+// box is first ticked — never per keystroke. Small's pair/duplicate is a per-row flag, not a row, so
+// it never adds an extra Large or Box label; and each size ends with at most one row per strain
+// (Box excepted, since batches need their own rows).
+function syncLinks(fromSize){
+  if(!chkSync.checked) return {added:0};
+  var infos = infosOf(fromSize);
+  var names = infos.map(function(i){return i.name;});
+  // mirror the finished strains into every OTHER product size (Large / Medium / Small) and Box.
+  // New product rows carry the source strain type; existing rows keep their own type.
+  if(fromSize!=='box') mergeNamesIntoBox(names);
+  PRODUCT_SIZES.forEach(function(sz){ if(sz!==fromSize) mergeInfosIntoSize(sz, infos); });
+  // guarantee no duplicate rows in the product sizes (Box keeps its batch rows)
+  PRODUCT_SIZES.forEach(dedupeSize);
+  reconcileStrainFields();     // and make every size agree on type / custom / THC
+  return {added:0};
 }
 // status line under the toolbar
 function updateLinkMsg(res){
   var el=document.getElementById('linkmsg'); if(!el) return;
-  var anyOn = (sizeEl.value==='box') ? (chkBoxToLarge.checked||chkBoxToSmall.checked) : chkToBox.checked;
-  if(!anyOn){ el.textContent=''; return; }
-  var lead = (res && res.added) ? ('Added '+res.added+' strain'+(res.added>1?'s':'')+' to '+res.target+' labels — ') : '';
-  el.textContent = '↔ '+lead+'linked; updates when you switch label size';
+  if(!chkSync.checked){ el.textContent=''; return; }
+  el.textContent = '🔗 Synced live — strain name, strain type and THC stay identical on Large, Medium, Small & Box';
 }
-// identity key: labels with identical brand + strain + type belong to the same case
-function boxKey(r){ return (r.brand||'').trim().toLowerCase()+''+(r.strain||'').trim().toLowerCase()+''+(r.type||'').trim().toLowerCase(); }
 function buildBox(){
-  // expand each row into its copies (the Copy button / Copies count), preserving row order
+  // Every ROW is its own case/batch: a row with Case number N prints 1 of N … N of N,
+  // and the next row starts its own 1 of N — even if two rows hold identical data
+  // (e.g. Kingpen Cantaloupe as a batch of 4 and a batch of 5 stay "1 of 4" and "1 of 5").
   var items=[];
   data.forEach(function(r){
     if(!boxHasContent(r)) return;
     var n=Math.max(1,parseInt(r.count,10)||1);
-    for(var i=0;i<n;i++) items.push(r);
+    // print the case in REVERSE (N of N first, 1 of N last) so that when the tape is pulled off
+    // the printer the labels read 1..N top-to-bottom
+    for(var i=n;i>=1;i--) items.push({r:r, idx:i, total:n});
   });
-  // SMART case numbers: total per case = every label that shares the same brand+strain+type,
-  // whether it came from the Copy button OR from separate identical rows.
-  var totals={}; items.forEach(function(r){ var k=boxKey(r); totals[k]=(totals[k]||0)+1; });
   document.getElementById('count').textContent = items.length===0 ? 'No labels yet' : (items.length+' label'+(items.length>1?'s':''));
-  var seen={};
-  items.forEach(function(r){
-    var k=boxKey(r); seen[k]=(seen[k]||0)+1;
+  items.forEach(function(it){
     var pg=document.createElement('div'); pg.className='page boxpage';
-    pg.appendChild(makeBoxLabel(r, seen[k], totals[k]));
+    pg.appendChild(makeBoxLabel(it.r, it.idx, it.total));
     printroot.appendChild(pg);
   });
 }
+// Web fonts (Oswald, Rye) load asynchronously; text auto-fit measures wrong until they're ready.
+// Re-run the build once, after the fonts finish loading, so every label re-fits with real metrics.
+function hookFontReady(){
+  if(window.__fontsHooked || !window.document.fonts || !document.fonts.load) return;
+  window.__fontsHooked=true;
+  document.fonts.load('32px LabelFont').then(function(){ build(); }).catch(function(){});
+}
 function build(){
   printroot.innerHTML="";
+  hookFontReady();
+  crittersSync();
+  if(curSheet()){ buildSheet(); rescale(); return; }
   if(sizeEl.value==='box'){ buildBox(); rescale(); return; }
   const L=LAYOUT[sizeEl.value];
   const {placements,pages,labelCount}=computeLayout();
@@ -674,12 +1470,16 @@ function build(){
   cEl.textContent = labelCount===0 ? "No labels yet" : (labelCount+" label"+(labelCount>1?"s":"")+" · "+pages+" page"+(pages>1?"s":""));
   const pageEls=[];
   for(let p=0;p<pages;p++){ const pg=document.createElement('div');pg.className='page';pageEls.push(pg);printroot.appendChild(pg); }
-  if(sizeEl.value==='small') pageEls.forEach(pg=>addCutMarks(pg,L));
+  if(sizeEl.value==='small'||sizeEl.value==='medium') pageEls.forEach(pg=>addCutMarks(pg,L));
+  if(sizeEl.value==='combo') pageEls.forEach(addComboCutMarks);
   placements.forEach(pl=>{
-    const lab=makeLabel(pl.rec,L);
-    const cx=L.colCenters[pl.col], cy=rowCenterY(L,pl.row);
-    lab.style.left=(cx-L.cellW/2)+'in';
-    lab.style.top=(cy-L.cellH/2)+'in';
+    // a combo placement carries its own sub-layout and an exact spot on the sheet
+    const SL=pl.sub?LAYOUT[pl.sub]:L;
+    const lab=makeLabel(pl.rec,SL);
+    const cx=(pl.x!==undefined)?pl.x:L.colCenters[pl.col];
+    const cy=(pl.y!==undefined)?pl.y:rowCenterY(L,pl.row);
+    lab.style.left=(cx-SL.cellW/2)+'in';
+    lab.style.top=(cy-SL.cellH/2)+'in';
     pageEls[pl.page].appendChild(lab);
   });
   rescale();
@@ -691,7 +1491,8 @@ function rescale(){
   const panel=document.getElementById('right');
   const title=document.getElementById('previewTitle');
   const box=sizeEl.value==='box';
-  const pageW=(box?4:8.5)*96, pageH=(box?2:11)*96;
+  const sheet=curSheet();
+  const pageW=(box?4:sheet?sheet.paper[0]:8.5)*96, pageH=(box?2:sheet?sheet.paper[1]:11)*96;
   const cs=getComputedStyle(panel);
   const padX=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);
   const padY=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
@@ -701,7 +1502,7 @@ function rescale(){
   const availH=panel.clientHeight-padY-titleSpace-6;
   // Large/Small: fit one whole page (width AND height). Box: fit label width (they stack and scroll).
   // `zoom` scales layout (unlike transform) so it never overflows horizontally. (Chrome/Edge only.)
-  const s = box ? Math.max(0.1, Math.min(1.4, availW/pageW))
+  const s = box ? Math.max(0.1, Math.min(1.0, availW/pageW))
                : Math.max(0.05, Math.min(1, availW/pageW, availH/pageH));
   scaler.style.transform='';
   scaler.style.width='';
@@ -711,51 +1512,1313 @@ function rescale(){
 window.addEventListener('resize',rescale);
 
 /* ---------- controls ---------- */
-function applySizeClass(){ document.body.classList.toggle('size-large', sizeEl.value==='large'); document.body.classList.toggle('size-box', sizeEl.value==='box'); }
+function applySizeClass(){ document.body.classList.toggle('size-large', sizeEl.value==='large'); document.body.classList.toggle('size-box', sizeEl.value==='box'); document.body.classList.toggle('size-sheet', !!curSheet()); sheetHint(); }
 let prevSize=sizeEl.value;
 sizeEl.addEventListener('change',()=>{
-  syncLinks(prevSize);        // mirror what was finished on the page we're leaving
+  if(!SHEET_BY[prevSize]) syncLinks(prevSize);        // mirror what was finished on the page we're leaving (sheets hold no strains)
   prevSize=sizeEl.value;
   if(sizeEl.value==='box'){ syncBoxFromLarge(); data=store.box; } else { data=store[sizeEl.value]; }
   setPageSize(); applySizeClass(); renderRows(); build(); updateLinkMsg();
 });
-// cross-label checkboxes: ticking one mirrors the strains already typed on THIS page now,
-// then keeps them linked so a later label-size switch re-syncs (no per-keystroke copying)
-[chkToBox,chkBoxToLarge,chkBoxToSmall].forEach(function(c){ c.addEventListener('change',function(){
-  var res = c.checked ? syncLinks(sizeEl.value) : null;
-  updateLinkMsg(res); build();
-}); });
-document.getElementById('addRow').addEventListener('click',()=>{data.push(newRow());renderRows();build();});
+// Sync checkbox: ticking it mirrors the strains already typed on THIS page into the other two sizes
+// right now, then keeps them linked so each later label-size switch re-syncs (no per-keystroke copying)
+chkSync.addEventListener('change',function(){
+  if(chkSync.checked) syncLinks(sizeEl.value);
+  data=store[sizeEl.value];              // dedupe may have rebuilt the array
+  updateLinkMsg(); renderRows(); build();
+});
+document.getElementById('addRow').addEventListener('click',()=>{
+  if(curSheet()){ if(sheetAddRow()<0) toast('Every '+curSheet().unit+' is already on the sheet'); renderRows(); build(); return; }
+  data.push(newRow());renderRows();build();
+});
 document.getElementById('clearBtn').addEventListener('click',()=>{
   if(sizeEl.value==='box'){ store.box=[]; syncBoxFromLarge(); data=store.box; }
+  else if(curSheet()){ store[sizeEl.value]=sheetDefaults(curSheet()); data=store[sizeEl.value]; }   // back to the sheet as designed, every coupon on
   else { store[sizeEl.value]=defaultRows(); data=store[sizeEl.value]; }
   renderRows();build();
 });
 document.getElementById('printBtn').addEventListener('click',()=>{ if(rowsEl.children.length===0){alert('Add at least one label before printing.');return;} window.print(); });
 
-/* ---------- update status (display only; the launcher does the real update) ---------- */
+/* ---------- updates: check GitHub, and switch to a newer version in place ----------
+   raw.githubusercontent.com caches for 5 minutes and ignores ?nocache, so the version is asked from the GitHub API
+   (never cached) and the download is verified to really be that version before it is switched in. */
+const API_BASE="https://api.github.com/repos/madisonhypes/etc-label-maker/contents";
 function verNum(v){const p=(v+'.0.0').split('.');return (+p[0])*1e6+(+p[1])*1e3+(+p[2]);}
-function checkUpdate(){
-  const s=document.getElementById('status');
-  const vb=document.getElementById('verbadge');
-  fetch(UPDATE_BASE+'/version.txt?nocache='+Date.now(),{cache:'no-store'})
-    .then(r=>r.ok?r.text():Promise.reject())
-    .then(t=>{const rv=t.trim();
-      if(!/^\d+\.\d+\.\d+/.test(rv)){s.textContent='v'+APP_VERSION;return;}
-      if(verNum(rv)>verNum(APP_VERSION)){
-        s.textContent='v'+APP_VERSION+' · update ready — close and reopen to get v'+rv;
-        if(vb){vb.textContent='v'+APP_VERSION+' → v'+rv+' (reopen)';vb.style.background='#ffb020';vb.style.color='#3a2800';}
-      } else {
-        s.textContent='v'+APP_VERSION+' · up to date';
-      }
-    })
-    .catch(()=>{s.textContent='v'+APP_VERSION+' · offline';});
+const isVer=(v)=>/^\d+\.\d+\.\d+$/.test(String(v||'').trim());
+const b64utf8=(b)=>new TextDecoder().decode(Uint8Array.from(atob(String(b).replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function apiFile(name){const r=await fetch(API_BASE+'/'+name+'?ref=main&t='+Date.now(),{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('GitHub API answered '+r.status);const j=await r.json();if(!j||!j.content)throw new Error('GitHub API sent no file');return b64utf8(j.content);}
+async function rawFile(name){const r=await fetch(UPDATE_BASE+'/'+name+'?nocache='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('GitHub answered '+r.status);return r.text();}
+async function remoteVersion(){let api=null,raw=null,err=null;try{api=(await apiFile('version.txt')).trim();}catch(e){err=e;}try{raw=(await rawFile('version.txt')).trim();}catch(e){err=err||e;}const c=[api,raw].filter(isVer);if(!c.length)throw err||new Error('no version number found');return c.sort((a,b)=>verNum(b)-verNum(a))[0];}
+function setStatus(t){const s=document.getElementById('status');if(s)s.textContent=t;}
+async function checkUpdate(manual){
+  const btn=document.getElementById('updBtn'),vb=document.getElementById('verbadge');
+  if(manual&&btn){btn.textContent='⟳ Checking…';btn.disabled=true;}
+  try{
+    const remote=await remoteVersion();
+    if(verNum(remote)>verNum(APP_VERSION)){
+      // On launch, just switch over - the launcher no longer downloads anything, so this is
+      // the one place the newest version gets picked up. A manual click still offers the button.
+      if(!manual){ applyUpdate(remote); return; }
+      if(btn){btn.textContent='⬆ Update to v'+remote;btn.classList.add('primary');btn.classList.remove('ghost');btn.disabled=false;btn.dataset.remote=remote;btn.title='Version '+remote+' is on GitHub — click to switch to it now (your labels stay)';}
+      if(vb){vb.textContent='v'+APP_VERSION+' → v'+remote;vb.style.background='#ffb020';vb.style.color='#3a2800';}
+      setStatus('v'+APP_VERSION+' · v'+remote+' is ready — click the Update button at the top');
+      if(manual)toast('GitHub has v'+remote+' and you have v'+APP_VERSION+' — click the Update button to switch now');
+    }else{
+      if(btn){btn.textContent='↻ Check for update';btn.classList.remove('primary');btn.classList.add('ghost');btn.disabled=false;delete btn.dataset.remote;}
+      setStatus('v'+APP_VERSION+' · up to date');
+      if(manual)toast('GitHub shows v'+remote+', same as yours. If you uploaded moments ago, give it a minute and try again.');
+    }
+  }catch(e){if(btn){btn.textContent='↻ Check for update';btn.disabled=false;}setStatus('v'+APP_VERSION+' · offline');if(manual)toast('Could not check: '+e.message+'. Closing and reopening the program also updates it.');}
+}
+async function applyUpdate(remote){
+  const btn=document.getElementById('updBtn');btn.textContent='⬇ Downloading v'+remote+'…';btn.disabled=true;
+  const versionIn=(html)=>{const m=/APP_VERSION="(\d+\.\d+\.\d+)"/.exec(html);return m?m[1]:null;};
+  const looksWhole=(html)=>html.length>40000&&/<\/html>\s*$/i.test(html);
+  try{
+    let html=null,got=null;
+    try{html=await rawFile('app.html');got=versionIn(html);}catch(e){html=null;}
+    if(!html||!looksWhole(html)||verNum(got)<verNum(remote)){btn.textContent='⬇ Fetching the fresh copy…';html=await apiFile('app.html');got=versionIn(html);if(!looksWhole(html))throw new Error('the download looked incomplete');}
+    if(verNum(got)<=verNum(APP_VERSION))throw new Error('GitHub is still serving v'+got+' — try again in a minute');
+    try{sessionStorage.setItem('etclm.justUpdated',got);}catch(err){}
+    // the window keeps this page's top-level consts, so the new page's script is wrapped in its own scope; old timers/animation loops are stopped
+    html=html.replace(/<script>([\s\S]*?)<\/script>/,function(m,js){return '<script>\n(function(){\n'+js+'\n})();\n<\/script>';});
+    try{var tid=setTimeout(function(){},0);for(var k=0;k<=tid;k++){clearTimeout(k);clearInterval(k);}var rid=requestAnimationFrame(function(){});for(var q=0;q<=rid;q++)cancelAnimationFrame(q);}catch(err){}
+    document.open();document.write(html);document.close();
+  }catch(e){btn.textContent='⬆ Update to v'+remote;btn.disabled=false;toast('Update failed: '+e.message+'. Closing and reopening the program will update it instead.');}
+}
+document.getElementById('updBtn').addEventListener('click',function(){const b=this;if(b.dataset.remote)applyUpdate(b.dataset.remote);else checkUpdate(true);});
+try{const j=sessionStorage.getItem('etclm.justUpdated');if(j){sessionStorage.removeItem('etclm.justUpdated');setTimeout(function(){toast('Updated to v'+APP_VERSION+' — all your labels came along');},600);}}catch(err){}
+
+/* ---------- METRC import (xlsx / csv, parsed entirely on-device) ---------- */
+var importOverlay=document.getElementById('importOverlay');
+var dropZone=document.getElementById('dropZone');
+var fileInput=document.getElementById('fileInput');
+function openImport(){ importOverlay.classList.add('show'); setImportMsg('',''); showDropView(); }
+function closeImport(){ importOverlay.classList.remove('show'); }
+function setImportMsg(txt,cls){ var el=document.getElementById('importMsg'); el.textContent=txt||''; el.className='import-msg'+(cls?(' '+cls):''); }
+function toast(txt){ var t=document.getElementById('toast'); t.textContent=txt; t.classList.add('show'); clearTimeout(window.__toastT); window.__toastT=setTimeout(function(){t.classList.remove('show');},7000); }
+
+// --- CSV reader (handles quoted fields containing commas) ---
+function csvRows(text){
+  var rows=[],row=[],cur='',q=false;
+  for(var i=0;i<text.length;i++){ var ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=ch; }
+    else { if(ch==='"') q=true; else if(ch===','){row.push(cur);cur='';} else if(ch==='\r'){} else if(ch==='\n'){row.push(cur);rows.push(row);row=[];cur='';} else cur+=ch; }
+  }
+  if(cur!==''||row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+function recordsFromCsv(text){
+  var rows=csvRows(text); if(!rows.length) return [];
+  var hdr=rows[0].map(function(h){return (h||'').trim();});
+  var out=[]; for(var i=1;i<rows.length;i++){ var o={}; hdr.forEach(function(h,j){ if(h) o[h]=(rows[i][j]||''); }); out.push(o); }
+  return out;
 }
 
+// --- minimal XLSX reader: unzip via central directory + inflate + parse worksheet XML ---
+function zipEntries(buf){
+  var dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength), eocd=-1;
+  for(var i=buf.length-22;i>=0;i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) throw new Error('not a valid .xlsx file');
+  var count=dv.getUint16(eocd+10,true), off=dv.getUint32(eocd+16,true), map={}, p=off;
+  for(var n=0;n<count;n++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    var method=dv.getUint16(p+10,true), csize=dv.getUint32(p+20,true),
+        nlen=dv.getUint16(p+28,true), elen=dv.getUint16(p+30,true), clen=dv.getUint16(p+32,true),
+        lho=dv.getUint32(p+42,true);
+    var name=new TextDecoder().decode(buf.subarray(p+46,p+46+nlen));
+    var lnlen=dv.getUint16(lho+26,true), lelen=dv.getUint16(lho+28,true), ds=lho+30+lnlen+lelen;
+    map[name]={method:method,comp:buf.subarray(ds,ds+csize)};
+    p+=46+nlen+elen+clen;
+  }
+  return map;
+}
+function entryText(e){
+  if(!e) return Promise.resolve('');
+  if(e.method===0) return Promise.resolve(new TextDecoder('utf-8').decode(e.comp));
+  if(typeof DecompressionStream==='undefined') return Promise.reject(new Error("this browser can't open .xlsx — export as CSV instead"));
+  var stream=new Blob([e.comp]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Response(stream).arrayBuffer().then(function(ab){ return new TextDecoder('utf-8').decode(new Uint8Array(ab)); });
+}
+function recordsFromXlsx(arrayBuffer){
+  var entries=zipEntries(new Uint8Array(arrayBuffer));
+  var sheetName=Object.keys(entries).filter(function(n){return /^xl\/worksheets\/sheet\d+\.xml$/i.test(n);}).sort()[0];
+  if(!sheetName) throw new Error('no worksheet found');
+  return entryText(entries['xl/sharedStrings.xml']).then(function(sharedTxt){
+    var shared=[];
+    if(sharedTxt){ var sd=new DOMParser().parseFromString(sharedTxt,'application/xml'); var sis=sd.getElementsByTagName('si');
+      for(var i=0;i<sis.length;i++){ var ts=sis[i].getElementsByTagName('t'),s=''; for(var j=0;j<ts.length;j++) s+=ts[j].textContent; shared.push(s); } }
+    return entryText(entries[sheetName]).then(function(sheetTxt){
+      var doc=new DOMParser().parseFromString(sheetTxt,'application/xml');
+      var rowsEls=doc.getElementsByTagName('row'), grid=[];
+      for(var r=0;r<rowsEls.length;r++){ var cells=rowsEls[r].getElementsByTagName('c'), ro={};
+        for(var c=0;c<cells.length;c++){ var cell=cells[c], ref=cell.getAttribute('r')||'', col=ref.replace(/[0-9]+/g,''), t=cell.getAttribute('t'), vEl=cell.getElementsByTagName('v')[0], val='';
+          if(t==='s') val=shared[parseInt(vEl?vEl.textContent:'-1',10)]||'';
+          else if(t==='inlineStr'){ var isEl=cell.getElementsByTagName('t')[0]; val=isEl?isEl.textContent:''; }
+          else val=vEl?vEl.textContent:'';
+          ro[col]=val;
+        }
+        grid.push(ro);
+      }
+      if(!grid.length) return [];
+      var header=grid[0], colName={}; Object.keys(header).forEach(function(c){ colName[c]=(header[c]||'').trim(); });
+      var out=[]; for(var i=1;i<grid.length;i++){ var row=grid[i],o={}; Object.keys(row).forEach(function(c){ if(colName[c]) o[colName[c]]=row[c]; }); out.push(o); }
+      return out;
+    });
+  });
+}
+
+// --- map METRC rows -> label records: brand / strain / type (S/H/I) / product ---
+function metrcField(o,name){ var ks=Object.keys(o); for(var i=0;i<ks.length;i++){ if(ks[i].toLowerCase()===name.toLowerCase()) return o[ks[i]]; } return ''; }
+function metrcProduct(item,category,parts){
+  var wm=item.match(/(\d+(?:\.\d+)?)\s?g\b/i), size=wm?(wm[1].replace(/\.0$/,'')+'g'):'';
+  var pm=item.match(/(\d+)\s?(?:pk|ct|pack|count)\b/i), pack=pm?(pm[1]+'pk '):'';
+  var form=(category||'').replace(/\s*\([^)]*\)\s*/g,' ').replace(/\bflower\b/gi,'').replace(/[-\s]+$/,'').trim();
+  if(!form && parts && parts[1]){ var p1=parts[1].trim(); if(!/^\d/.test(p1) && !/\b(sativa|hybrid|indica)\b/i.test(p1)) form=p1; }
+  return (pack+size+(form?(' '+form):'')).replace(/\s+/g,' ').trim();
+}
+function metrcRecords(rows){
+  var TYPE=/\b(sativa|hybrid|indica)\b/i, out=[];
+  rows.forEach(function(rec){
+    var item=(metrcField(rec,'Item')||'').trim();
+    var strain=(metrcField(rec,'Item Strain')||'').trim();
+    var category=(metrcField(rec,'Category')||'').trim();
+    if(!strain) return;                        // strain is the anchor; skip rows without one
+    var parts=item.split(' - ');
+    var brand=(parts[0]||'').trim();
+    var tm=item.match(TYPE); var type=tm?(tm[1].charAt(0).toUpperCase()+tm[1].slice(1).toLowerCase()):'Sativa';
+    out.push({brand:brand,strain:strain,type:type,product:metrcProduct(item,category,parts)});
+  });
+  return out;
+}
+function uniqueStrainCount(recs){ var s={},n=0; recs.forEach(function(r){ var k=(r.strain||'').trim().toLowerCase(); if(k&&!s[k]){s[k]=1;n++;} }); return n; }
+function showDropView(){ document.getElementById('importDrop').style.display=''; document.getElementById('importChoose').style.display='none'; }
+function showChooseView(){ document.getElementById('importDrop').style.display='none'; document.getElementById('importChoose').style.display=''; }
+// Step 2: after parsing, group the strains by product type ("box label type") and let the user pick
+// which one they're printing. Their choice fills the rows; the other types are cleared.
+function chooseType(records){
+  if(!records.length){ setImportMsg('Hmm — no strains found. Make sure it’s a METRC "Packages" export (it needs an "Item Strain" column).','err'); return; }
+  var groups={}, order=[];
+  records.forEach(function(r){ var t=(r.product||'').trim()||'Other'; if(!groups[t]){ groups[t]=[]; order.push(t); } groups[t].push(r); });
+  if(order.length<=1){ applyImport(records, order[0]); return; }   // only one type — nothing to ask
+  var list=document.getElementById('typeList'); list.innerHTML='';
+  document.getElementById('chooseSub').textContent='Found '+uniqueStrainCount(records)+' strains across '+order.length+' product types. Pick the one you’re printing — the rest are cleared.';
+  function addBtn(label,recs,dashed){
+    var cnt=uniqueStrainCount(recs);
+    var btn=document.createElement('button'); btn.type='button'; btn.className='type-btn'+(dashed?' type-all':'');
+    var nm=document.createElement('span'); nm.className='type-name'; nm.textContent=label;
+    var ct=document.createElement('span'); ct.className='type-count'; ct.textContent=cnt+' strain'+(cnt>1?'s':'');
+    btn.appendChild(nm); btn.appendChild(ct);
+    btn.addEventListener('click',function(){ applyImport(recs, dashed?'':label); });
+    list.appendChild(btn);
+  }
+  order.forEach(function(t){ addBtn(t, groups[t], false); });
+  addBtn('All types', records, true);
+  setImportMsg('','');
+  showChooseView();
+}
+function applyImport(recs, typeLabel){
+  var seen={}, uniq=[];   // one label per strain
+  recs.forEach(function(r){ var k=(r.strain||'').trim().toLowerCase(); if(k&&!seen[k]){ seen[k]=1; uniq.push(r); } });
+  recs=uniq;
+  if(!recs.length){ setImportMsg('Hmm — no strains found. Make sure it’s a METRC "Packages" export (it needs an "Item Strain" column).','err'); return; }
+  var mk=function(r){ return {type:r.type,custom:'',name:r.strain,thc:'',thcMode:'THC',named:true}; };
+  store.large=recs.map(mk); store.medium=recs.map(mk); store.small=recs.map(mk); store.combo=recs.map(mk);
+  store.box=recs.map(function(r){ return {brand:r.brand,strain:r.strain,stype:r.type,type:r.product,count:1,named:true}; });
+  data=store[sizeEl.value]; renderRows(); build();
+  closeImport();
+  var lbl=typeLabel?(' “'+typeLabel+'”'):'';
+  toast('✓ Imported '+recs.length+lbl+' strain'+(recs.length>1?'s':'')+' — brand, strain & type filled into Large, Medium, Small & Box. Add THC, then print.');
+}
+function handleImportFile(file){
+  if(!file) return;
+  var nm=(file.name||'').toLowerCase();
+  setImportMsg('Reading '+file.name+'…','');
+  var reader=new FileReader();
+  reader.onerror=function(){ setImportMsg('Could not read that file.','err'); };
+  if(/\.csv$/.test(nm)){
+    reader.onload=function(){ try{ chooseType(metrcRecords(recordsFromCsv(String(reader.result)))); }catch(e){ setImportMsg('Could not read that CSV: '+e.message,'err'); } };
+    reader.readAsText(file);
+  } else {
+    reader.onload=function(){ try{ recordsFromXlsx(reader.result).then(function(rows){ chooseType(metrcRecords(rows)); }).catch(function(e){ setImportMsg('Could not read that Excel file: '+e.message,'err'); }); }catch(e){ setImportMsg('Could not read that file: '+e.message,'err'); } };
+    reader.readAsArrayBuffer(file);
+  }
+}
+// wiring
+fileInput.addEventListener('change',function(){ if(fileInput.files&&fileInput.files[0]) handleImportFile(fileInput.files[0]); fileInput.value=''; });
+dropZone.addEventListener('click',function(){ fileInput.click(); });
+document.getElementById('skipImport').addEventListener('click',closeImport);
+document.getElementById('chooseBack').addEventListener('click',showDropView);
+document.getElementById('importBtn').addEventListener('click',openImport);
+['dragenter','dragover'].forEach(function(ev){ dropZone.addEventListener(ev,function(e){ e.preventDefault();e.stopPropagation(); dropZone.classList.add('drag'); }); });
+['dragleave','dragend'].forEach(function(ev){ dropZone.addEventListener(ev,function(e){ e.preventDefault();e.stopPropagation(); dropZone.classList.remove('drag'); }); });
+dropZone.addEventListener('drop',function(e){ e.preventDefault();e.stopPropagation(); dropZone.classList.remove('drag'); var dt=e.dataTransfer; if(dt&&dt.files&&dt.files[0]) handleImportFile(dt.files[0]); });
+// a stray drop anywhere else shouldn't make the browser open the file
+window.addEventListener('dragover',function(e){ e.preventDefault(); });
+window.addEventListener('drop',function(e){ e.preventDefault(); });
+
+/* ---------- the catmoeba house -------------------------------------------
+   The house frame is already standing. Name a strain and a catmoeba is dropped
+   off by car, walks up the concrete path and moves in. They finish out the
+   ground floor first, and can only start on the floor above once they've built
+   the ladder to reach it. Some of them head out to the front yard to garden,
+   and you can watch the plants come up. Drawn in the same rough black-and-white
+   sticker style. Decorative only. */
+var CRITTERS = (function(){
+  var panel=document.getElementById('house');
+  var cv=document.getElementById('houseCanvas');
+  var offBtn=document.getElementById('crittersOff');
+  if(!cv) return {sync:function(){}};
+
+  var ctx=cv.getContext('2d');
+  var W=0,H=0,DPR=Math.min(window.devicePixelRatio||1,2);
+  var folk=[], pending=[], raf=null, img=null, tinted={};
+  // Colour the catmoeba's white body with its strain colour while leaving the black
+  // line-work alone: multiply turns white into the colour and leaves black black,
+  // then destination-in puts the original transparency back.
+  function makeTints(){
+    if(!img || !img.complete || !img.naturalWidth) return;
+    tinted={};
+    ['Sativa','Hybrid','Indica'].forEach(function(k){
+      var c=document.createElement('canvas');
+      c.width=img.naturalWidth; c.height=img.naturalHeight;
+      var g=c.getContext('2d');
+      g.drawImage(img,0,0);
+      g.globalCompositeOperation='multiply';
+      g.fillStyle=COLORS[k]; g.fillRect(0,0,c.width,c.height);
+      g.globalCompositeOperation='destination-in';
+      g.drawImage(img,0,0);
+      g.globalCompositeOperation='source-over';
+      tinted[k]=c;
+    });
+  }
+  var HIDDEN=true;
+  var CH=40, MAXPOP=12, WORK=95, LADDERWORK=70;
+  /* A very slow, very quiet drift. The longer the house stays open the more the
+     place starts to get away from them: the residents creep up in size, the
+     furniture goes slightly askew, marks appear on the walls and the garden
+     grows past what it should. Takes about 25 minutes to go the whole way, and
+     resets whenever the house is closed. */
+  var WEIRD_FRAMES=90000, weirdT=0, weird=0, drift=false;   // off until someone asks for it
+
+  /* ---------- rough sticker helpers ---------- */
+  function seeded(n){ var s=(n*2654435761)>>>0;
+    return function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+  function jit(pts,rnd,a){ var o=[],i;
+    for(i=0;i<pts.length;i++) o.push([pts[i][0]+(rnd()-0.5)*a, pts[i][1]+(rnd()-0.5)*a]); return o; }
+  function path(pts,close){ ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+    for(var i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]); if(close) ctx.closePath(); }
+  function ink(w){ ctx.strokeStyle='#111'; ctx.lineWidth=w||2.4; ctx.lineJoin='round'; ctx.lineCap='round'; }
+  function fillw(pts){ path(pts,true); ctx.fillStyle='#fff'; ctx.fill(); ctx.stroke(); }
+  function line(pts){ path(pts,false); ctx.stroke(); }
+
+  /* ---------- geometry ---------- */
+  var G={};
+  function measure(){
+    var r=panel.getBoundingClientRect();
+    W=Math.max(200,r.width); H=Math.max(320,r.height);
+    cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    var yard=Math.min(132,H*0.24), roof=Math.min(54,H*0.10);
+    G.x0=16; G.x1=W-16; G.w=G.x1-G.x0;
+    G.roofY=10; G.bodyY=G.roofY+roof;
+    G.roadH=Math.max(30,yard*0.32);            // street
+    G.walkH=Math.max(11,yard*0.12);            // sidewalk
+    G.roadTop=H-G.roadH;
+    G.walkTop=G.roadTop-G.walkH;
+    G.lawnH=Math.max(CH+22,yard*0.42);        // deep enough for gardeners to stand on
+    G.bodyH=G.walkTop-G.lawnH-G.bodyY;
+    G.rowH=G.bodyH/3; G.colW=G.w/2;
+    G.doorX=(G.x0+G.x1)/2;
+    G.doorY=G.bodyY+G.bodyH;
+    G.groundY=G.roadTop+G.roadH*0.44;          // the lane the cars drive in
+    computeSlots();
+  }
+  function floorLineY(f){ return G.bodyY+(3-f)*G.rowH; }     // floor 0 = ground
+  function roomFloor(i){ return (i/2)|0; }
+  function roomRect(i){
+    var c=i%2, f=roomFloor(i);
+    return { x:G.x0+c*G.colW, y:floorLineY(f)-G.rowH, w:G.colW, h:G.rowH, f:f };
+  }
+  // a ladder is vertical, so both ends sit at the same x — it stays readable at any panel width
+  function ladderX(){ return G.doorX-34; }
+  function ladderBase(k){ return { x:ladderX(), y:floorLineY(k) }; }
+  function ladderTop(k){  return { x:ladderX(), y:floorLineY(k+1) }; }
+  function standY(y){ return y-CH*0.45; }
+
+  /* ---------- rooms, ladders, garden ---------- */
+  var LATE_NAMES=['Waiting Room','Kitchen','Sleeping Room','Washing Room','Reading Room','Small Room'];
+  var LAST_NAMES=['The Room','The Room','The Room','The Room','The Room','The Room'];
+  function roomLabel(i){
+    var k=i%6;
+    if(weird>0.88) return LAST_NAMES[k];
+    if(weird>0.62) return LATE_NAMES[k];
+    return ROOMS[k].name;
+  }
+  var ROOMS=[
+    {name:'Living Room', act:'sit'},   {name:'Kitchen',  act:'cook'},
+    {name:'Bedroom',     act:'sleep'}, {name:'Bathroom', act:'wash'},
+    {name:'Study',       act:'read'},  {name:'Nursery',  act:'play'}
+  ];
+  var rooms=[], ladders=[{built:false,work:0},{built:false,work:0}], plots=[];
+  function ensureRooms(pop){
+    var want=Math.max(1,Math.min(ROOMS.length, Math.ceil(pop/2)));
+    while(rooms.length<want) rooms.push({ idx:rooms.length, built:false, work:0, seed:rooms.length*131+7 });
+    if(rooms.length>want) rooms.length=want;
+    var pw=Math.max(0,Math.min(5, Math.floor((pop-1)/2)));
+    while(plots.length<pw) plots.push({ i:plots.length, g:0 });
+    if(plots.length>pw) plots.length=pw;
+  }
+  // ground up: a room upstairs can't be started until its ladder exists
+  function nextBuild(){
+    for(var i=0;i<rooms.length;i++){
+      if(rooms[i].built) continue;
+      var f=roomFloor(i);
+      for(var k=0;k<f;k++) if(!ladders[k].built) return {kind:'ladder', k:k};
+      return {kind:'room', i:i};
+    }
+    return null;
+  }
+  function plotPos(i){
+    var side = i%2 ? 1 : -1, tier=(i/2)|0;
+    return { x:G.doorX+side*(46+tier*30), y:G.walkTop-7 };
+  }
+
+  /* ---------- furniture ---------- */
+  function furnish(rm){
+    var R=roomRect(rm.idx), rnd=seeded(rm.seed), kind=ROOMS[rm.idx%ROOMS.length].act;
+    var FS=CH/28;                       // furniture scales with the residents
+    ctx.save();
+    ctx.translate(R.x, R.y+R.h-5);      // origin: room's bottom-left, on the floor
+    ctx.rotate((rnd()-0.5)*weird*0.12); // ...which slowly stops being quite level
+    ctx.scale(FS,FS);
+    var rw=R.w/FS;                      // room width in this scaled space
+    ink(2.1/FS<1.2?1.2:2.1/FS);
+    if(kind==='sit'){
+      fillw(jit([[8,0],[8,-15],[40,-15],[40,0]],rnd,1.1));
+      line(jit([[8,-8],[40,-8]],rnd,1));
+      fillw(jit([[rw-34,-4],[rw-34,-24],[rw-10,-24],[rw-10,-4]],rnd,1.1));
+      line(jit([[rw-22,-4],[rw-22,0]],rnd,1));
+    } else if(kind==='cook'){
+      fillw(jit([[8,0],[8,-17],[48,-17],[48,0]],rnd,1.1));
+      line(jit([[28,-17],[28,0]],rnd,1));
+      ctx.beginPath(); ctx.arc(17,-22,3.6,0,6.283); ctx.stroke();
+      fillw(jit([[rw-28,0],[rw-28,-28],[rw-10,-28],[rw-10,0]],rnd,1.1));
+      line(jit([[rw-28,-13],[rw-10,-13]],rnd,1));
+    } else if(kind==='sleep'){
+      fillw(jit([[10,0],[10,-13],[54,-13],[54,0]],rnd,1.1));
+      fillw(jit([[10,-13],[10,-22],[23,-22],[23,-13]],rnd,1.1));
+      line(jit([[32,-13],[32,0]],rnd,1));
+      line(jit([[rw-15,0],[rw-15,-20]],rnd,1));
+      fillw(jit([[rw-22,-20],[rw-8,-20],[rw-11,-29],[rw-19,-29]],rnd,1.1));
+    } else if(kind==='wash'){
+      fillw(jit([[8,0],[10,-15],[42,-15],[44,0]],rnd,1.1));
+      line(jit([[8,-9],[44,-9]],rnd,1));
+      fillw(jit([[rw-28,-11],[rw-28,-19],[rw-11,-19],[rw-11,-11]],rnd,1.1));
+      line(jit([[rw-19,-11],[rw-19,0]],rnd,1));
+    } else if(kind==='read'){
+      fillw(jit([[8,-15],[44,-15],[44,-12],[8,-12]],rnd,1));
+      line(jit([[11,-12],[11,0]],rnd,1)); line(jit([[41,-12],[41,0]],rnd,1));
+      fillw(jit([[rw-30,0],[rw-30,-32],[rw-10,-32],[rw-10,0]],rnd,1.1));
+      line(jit([[rw-30,-11],[rw-10,-11]],rnd,1));
+      line(jit([[rw-30,-21],[rw-10,-21]],rnd,1));
+    } else {
+      fillw(jit([[10,0],[10,-19],[46,-19],[46,0]],rnd,1.1));
+      for(var k=1;k<5;k++) line(jit([[10+k*7.5,-19],[10+k*7.5,0]],rnd,0.9));
+      ctx.beginPath(); ctx.arc(rw-20,-6,6,0,6.283); ctx.fillStyle='#fff'; ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.font='700 '+Math.round(9*FS)+'px "Segoe UI",system-ui,Arial,sans-serif';
+    ctx.textAlign='left'; ctx.textBaseline='top';
+    ctx.fillStyle='#111';
+    ctx.fillText(roomLabel(rm.idx), R.x+7, R.y+5);
+  }
+  // stray marks on the walls, appearing one at a time as things drift
+  function scribble(rm){
+    var many=Math.floor(weird*7);
+    if(many<=0) return;
+    var R=roomRect(rm.idx), rnd=seeded(rm.seed*7+31), i, k;
+    ink(1.1);
+    ctx.globalAlpha=0.55;
+    for(i=0;i<many;i++){
+      var sx=R.x+10+rnd()*(R.w-24), sy=R.y+14+rnd()*(R.h-34), pts=[[sx,sy]];
+      for(k=0;k<4;k++) pts.push([sx+(rnd()-0.5)*17, sy+(rnd()-0.5)*15]);
+      line(pts);
+    }
+    ctx.globalAlpha=1;
+  }
+
+  /* ---------- when it goes too far -----------------------------------------
+     Past the halfway mark they lose interest in the house. They gather in the
+     corner with their backs to you, put something together out of what's lying
+     around, and start attending to it. One of them works out that the glass is
+     there. */
+  var cult={ prints:[], tapT:0, sayT:0, line:0, tx:0, tdir:1, seen:0 };
+  var GLASS_LINES=['are you there','i can hear you','hello?','is someone there',
+                   'i can see the edge','you are watching','say something','we know'];
+  function cultPhase(){
+    if(weird<0.45) return 0;
+    if(weird<0.66) return 1;   // gathering, whispering
+    if(weird<0.86) return 2;   // robes, the idol, the attending
+    return 3;                  // one of them reaches the glass
+  }
+  function idolPos(){ return { x:G.x0+46, y:floorLineY(0) }; }
+  function huddleSpot(i){
+    var idl=idolPos(), row=(i/3)|0, col=i%3;
+    return { x: idl.x+34+col*23+row*9, y: floorLineY(0) };
+  }
+  function isToucher(c,i){ return cultPhase()>=3 && i===0; }
+
+  function drawIdol(){
+    var ph=cultPhase(); if(ph<2) return;
+    var idl=idolPos(), rnd=seeded(4242), g=Math.min(1,(weird-0.6)/0.26);
+    var bh=26*g+8, bw=17*g+7, x=idl.x, y=idl.y;
+    ink(2.4);
+    // plinth
+    fillw(jit([[x-bw*0.9,y],[x-bw*0.72,y-7],[x+bw*0.72,y-7],[x+bw*0.9,y]],rnd,1.1));
+    // the figure they made: something roughly catmoeba-shaped, put together wrong
+    ctx.beginPath();
+    ctx.moveTo(x-bw*0.5,y-7);
+    ctx.lineTo(x-bw*0.62,y-7-bh*0.55);
+    ctx.lineTo(x-bw*0.30,y-7-bh*0.62);
+    ctx.lineTo(x-bw*0.42,y-7-bh);          // ear
+    ctx.lineTo(x,y-7-bh*0.78);
+    ctx.lineTo(x+bw*0.42,y-7-bh);          // ear
+    ctx.lineTo(x+bw*0.30,y-7-bh*0.62);
+    ctx.lineTo(x+bw*0.62,y-7-bh*0.55);
+    ctx.lineTo(x+bw*0.5,y-7);
+    ctx.closePath();
+    ctx.fillStyle='#14161c'; ctx.fill(); ctx.stroke();
+    if(g>0.4){                              // eyes
+      ctx.fillStyle='#fff';
+      ctx.beginPath(); ctx.arc(x-bw*0.20,y-7-bh*0.58,1.9,0,6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(x+bw*0.20,y-7-bh*0.58,1.9,0,6.283); ctx.fill();
+    }
+    if(g>0.65){                             // candles
+      ink(1.8);
+      for(var k=-1;k<=1;k+=2){
+        var cx2=x+k*(bw*1.25), cy2=y;
+        fillw(jit([[cx2-2.5,cy2],[cx2-2.5,cy2-9],[cx2+2.5,cy2-9],[cx2+2.5,cy2]],rnd,0.6));
+        ctx.beginPath(); ctx.moveTo(cx2,cy2-9);
+        ctx.quadraticCurveTo(cx2+1.6,cy2-13,cx2,cy2-16);
+        ctx.quadraticCurveTo(cx2-1.6,cy2-13,cx2,cy2-9);
+        ctx.fillStyle='#111'; ctx.fill();
+      }
+    }
+  }
+
+  // a hooded figure with its back to you
+  function drawRobe(c,h,lead){
+    var w=h*0.74;
+    ink(2.2);
+    ctx.beginPath();
+    ctx.moveTo(-w*0.52,h*0.5);
+    ctx.lineTo(-w*0.36,-h*0.14);
+    ctx.quadraticCurveTo(-w*0.30,-h*0.46, 0,-h*0.48);
+    ctx.quadraticCurveTo(w*0.30,-h*0.46, w*0.36,-h*0.14);
+    ctx.lineTo(w*0.52,h*0.5);
+    ctx.closePath();
+    ctx.fillStyle='#14161c'; ctx.fill(); ctx.stroke();
+    ctx.beginPath();                       // the hood, empty
+    ctx.ellipse(0,-h*0.26,w*0.20,h*0.13,0,0,6.283);
+    ctx.fillStyle='#05060a'; ctx.fill();
+    ctx.strokeStyle='#111'; ctx.lineWidth=1.4; ctx.stroke();
+    if(lead){                              // the one at the front holds its arms up
+      ink(2);
+      ctx.beginPath(); ctx.moveTo(-w*0.34,-h*0.05); ctx.lineTo(-w*0.62,-h*0.42); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo( w*0.34,-h*0.05); ctx.lineTo( w*0.62,-h*0.42); ctx.stroke();
+    }
+  }
+
+  // hands flat on the inside of the glass, the smudges they leave, and the light going wrong
+  function palm(x,y,flip){
+    ink(2);
+    ctx.beginPath();
+    ctx.moveTo(x,y+9);
+    ctx.quadraticCurveTo(x-7*flip,y+7, x-7.5*flip,y-1);
+    ctx.quadraticCurveTo(x-7*flip,y-9, x-1*flip,y-9);
+    ctx.quadraticCurveTo(x+6*flip,y-9, x+7*flip,y-1);
+    ctx.quadraticCurveTo(x+7*flip,y+7, x,y+9);
+    ctx.closePath();
+    ctx.fillStyle='#fdfdfd'; ctx.fill(); ctx.stroke();
+    ink(1.3);
+    for(var f=-1;f<=2;f++){
+      ctx.beginPath();
+      ctx.moveTo(x+f*3.1*flip,y-8.4);
+      ctx.lineTo(x+f*3.4*flip,y-1.5);
+      ctx.stroke();
+    }
+  }
+  function drawGlass(){
+    if(cultPhase()<3) return;
+    var i;
+    // the panel edges dim, as if something is close to the front
+    var vg=ctx.createRadialGradient(W*0.5,H*0.62,Math.min(W,H)*0.28,W*0.5,H*0.55,Math.max(W,H)*0.78);
+    vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.42)');
+    ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+    // smudges
+    ctx.save();
+    ctx.globalAlpha=0.30; ctx.fillStyle='#ffffff';
+    for(i=0;i<cult.prints.length;i++){
+      var pr=cult.prints[i];
+      ctx.beginPath(); ctx.ellipse(pr.x,pr.y,8,10,0,0,6.283); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(pr.x-7,pr.y-7,2.9,3.8,0,0,6.283); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(pr.x+7,pr.y-7,2.9,3.8,0,0,6.283); ctx.fill();
+    }
+    ctx.restore();
+    // the hands themselves
+    if(cult.tPos){
+      var t=cult.tPos;
+      palm(t.x-t.h*0.40, t.y-t.h*0.06, -1);
+      palm(t.x+t.h*0.40, t.y-t.h*0.06,  1);
+    }
+  }
+
+  /* ---------- ladders ---------- */
+  function drawLadder(k){
+    var st=ladders[k]; if(!st.built && st.work<=0) return;
+    var x=ladderX(), yb=floorLineY(k), yt=floorLineY(k+1), rnd=seeded(400+k);
+    var half=6, rungs=Math.max(3,Math.round((yb-yt)/11));
+    if(st.built){
+      // opening in the floor above so it reads as a real way up
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x-half-3,yt-3,half*2+6,6); ctx.fillStyle='#fff'; ctx.fill();
+      ctx.restore();
+    }
+    ink(st.built?2.2:1.4);
+    if(!st.built) ctx.setLineDash([4,4]);
+    line(jit([[x-half,yb],[x-half,yt-2]],rnd,0.8));      // rails
+    line(jit([[x+half,yb],[x+half,yt-2]],rnd,0.8));
+    for(var i=1;i<rungs;i++){
+      var yy=yb+(yt-yb)*(i/rungs);
+      line(jit([[x-half,yy],[x+half,yy]],seeded(500+k*20+i),0.7));
+    }
+    ctx.setLineDash([]);
+  }
+  /* ---------- the shell ---------- */
+  function drawHouse(){
+    var rnd=seeded(99), i;
+    ink(3);
+    fillw(jit([[G.x0,G.bodyY],[G.x0,G.doorY],[G.x1,G.doorY],[G.x1,G.bodyY]],rnd,1.6));
+    fillw(jit([[G.x0-10,G.bodyY],[G.doorX,G.roofY],[G.x1+10,G.bodyY]],rnd,2));
+    fillw(jit([[G.x1-34,G.roofY+16],[G.x1-34,G.roofY-6],[G.x1-20,G.roofY-6],[G.x1-20,G.roofY+22]],rnd,1.4));
+    ink(2.2);
+    for(i=1;i<3;i++) line(jit([[G.x0,G.bodyY+i*G.rowH],[G.x1,G.bodyY+i*G.rowH]],rnd,1.2));
+    line(jit([[G.doorX,G.bodyY],[G.doorX,G.doorY]],rnd,1.2));
+    for(i=0;i<rooms.length;i++){
+      if(rooms[i].built) continue;
+      var R=roomRect(i), r2=seeded(rooms[i].seed);
+      ink(1.4);
+      for(var k=1;k<4;k++) line(jit([[R.x+k*(R.w/4),R.y+4],[R.x+k*(R.w/4),R.y+R.h-4]],r2,1.4));
+    }
+    for(i=0;i<rooms.length;i++) if(rooms[i].built) furnish(rooms[i]);
+    for(i=0;i<rooms.length;i++) if(rooms[i].built) scribble(rooms[i]);
+    for(i=0;i<ladders.length;i++) drawLadder(i);
+    ink(2.5);
+    fillw(jit([[G.doorX-11,G.doorY],[G.doorX-11,G.doorY-21],[G.doorX+11,G.doorY-21],[G.doorX+11,G.doorY]],seeded(7),1.1));
+    ctx.beginPath(); ctx.arc(G.doorX+6,G.doorY-10,1.5,0,6.283); ctx.fillStyle='#111'; ctx.fill();
+  }
+
+  /* ---------- yard: grey ground, grass, concrete path, garden ---------- */
+  function drawYard(){
+    var rnd=seeded(21), i;
+    var lawnTop=G.doorY, walkTop=G.walkTop, roadTop=G.roadTop, driveTop=walkTop;
+    // lawn - clearly a different grey from the white rooms
+    ctx.fillStyle='#b9c0cb';
+    ctx.beginPath(); ctx.moveTo(0,lawnTop);
+    for(i=0;i<=8;i++) ctx.lineTo(W*(i/8), lawnTop+(seeded(80+i)()-0.5)*3);
+    ctx.lineTo(W,walkTop); ctx.lineTo(0,walkTop); ctx.closePath(); ctx.fill();
+    // sidewalk - pale concrete, with expansion joints
+    ctx.fillStyle='#e2e6ec';
+    ctx.fillRect(0,walkTop,W,roadTop-walkTop);
+    ink(1.7);
+    line(jit([[0,walkTop],[W*0.45,walkTop],[W,walkTop]],rnd,1.2));
+    line(jit([[0,roadTop],[W*0.55,roadTop],[W,roadTop]],seeded(22),1.2));
+    ink(1.2);
+    for(i=1;i*34<W;i++){
+      var jx=i*34;
+      if(Math.abs(jx-G.doorX)<17) continue;             // the walk crosses here
+      line(jit([[jx,walkTop+1.5],[jx,roadTop-1.5]],seeded(150+i),0.8));
+    }
+    // road
+    ctx.fillStyle='#6e7583';
+    ctx.fillRect(0,roadTop,W,H-roadTop);
+    // centre line down the middle of the lane
+    ctx.save();
+    ctx.strokeStyle='#f2f4f7'; ctx.lineWidth=2.2; ctx.lineCap='butt';
+    ctx.setLineDash([13,11]);
+    ctx.beginPath();
+    var cy=roadTop+(H-roadTop)*0.62;
+    ctx.moveTo(0,cy); ctx.lineTo(W,cy); ctx.stroke();
+    ctx.setLineDash([]); ctx.restore();
+
+    // tufts of grass across the lawn, kept off the walkway.
+    // one shared generator: separate seeds per tuft come out correlated and line up.
+    var band=driveTop-lawnTop, gr=seeded(913), blades, k2, bx, by, lean, hgt2;
+    ink(1.3);
+    for(i=0;i<30;i++){
+      var gx=6+gr()*(W-12), gy=lawnTop+7+gr()*(band-12);
+      var skip=(Math.abs(gx-G.doorX)<22);
+      blades=2+((gr()*3)|0);
+      for(k2=0;k2<blades;k2++){
+        bx=gx+(gr()-0.5)*7; by=gy+(gr()-0.5)*2.5;
+        lean=(gr()-0.5)*4.5; hgt2=4+gr()*5;
+        if(skip) continue;
+        ctx.beginPath();
+        ctx.moveTo(bx,by);
+        ctx.quadraticCurveTo(bx+lean*0.4, by-hgt2*0.6, bx+lean, by-hgt2);   // a curved blade
+        ctx.stroke();
+      }
+    }
+
+    // poured concrete walk: white slabs with control joints so it doesn't crack
+    var top=G.doorY, bot=G.walkTop+1, halfW=15;
+    ink(2.2);
+    fillw(jit([[G.doorX-halfW,top],[G.doorX+halfW,top],[G.doorX+halfW,bot],[G.doorX-halfW,bot]],rnd,1));
+    ink(1.4);
+    var slabs=Math.max(3,Math.round((bot-top)/17));
+    for(i=1;i<slabs;i++){
+      var yy=top+(bot-top)*(i/slabs);
+      line(jit([[G.doorX-halfW+1.5,yy],[G.doorX+halfW-1.5,yy]],seeded(60+i),0.9));
+    }
+    for(i=0;i<plots.length;i++) drawPlant(plots[i]);
+  }
+
+  /* ---------- the garden: a different plant in every bed ---------- */
+  function drawPlant(pl){
+    var pos=plotPos(pl.i), rnd=seeded(700+pl.i), x=pos.x, y=pos.y, i;
+    var g=Math.min(1.85, pl.g*(1+weird*0.85));   // grows past what it should
+    ink(2);
+    line(jit([[x-12,y+4],[x+12,y+4]],rnd,1));                 // turned soil
+    line(jit([[x-8,y+6],[x+8,y+6]],rnd,1));
+    if(g<=0.02) return;
+    var kind=pl.i%5;
+
+    if(kind===0){                                             // tall flower
+      var hgt=8+g*30;
+      ink(1.9); line(jit([[x,y+3],[x,y+3-hgt]],rnd,1));
+      for(i=0;i<1+Math.floor(g*3);i++){
+        var ly=y+3-hgt*(0.35+0.22*i), sdir=(i%2?1:-1), lw=4+g*7;
+        fillw(jit([[x,ly],[x+sdir*lw,ly-3.5],[x+sdir*lw*0.7,ly+3]],rnd,0.8));
+      }
+      if(g>0.7) for(i=0;i<5;i++){
+        var a=i*1.2566, fx=x+Math.cos(a)*5.5, fy=y+3-hgt-2+Math.sin(a)*5.5;
+        ctx.beginPath(); ctx.arc(fx,fy,3,0,6.283); ctx.fillStyle='#fff'; ctx.fill(); ctx.stroke();
+      }
+    } else if(kind===1){                                      // round bush
+      var r0=5+g*15;
+      ink(2);
+      fillw(jit([[x-r0,y+3],[x-r0*0.8,y+3-r0*0.9],[x-r0*0.2,y+3-r0*1.25],
+                 [x+r0*0.5,y+3-r0*1.1],[x+r0,y+3-r0*0.5],[x+r0*0.85,y+3]],rnd,1.6));
+      ink(1.4);
+      for(i=0;i<3;i++) line(jit([[x-r0*0.4+i*r0*0.4,y+2],[x-r0*0.3+i*r0*0.4,y+3-r0*0.7]],rnd,1.1));
+      if(g>0.75) for(i=0;i<4;i++){
+        ctx.beginPath(); ctx.arc(x-r0*0.5+i*r0*0.35, y+3-r0*0.85+((i%2)?3:-2), 1.9,0,6.283);
+        ctx.fillStyle='#111'; ctx.fill();                     // berries
+      }
+    } else if(kind===2){                                      // sunflower
+      var sh=10+g*34;
+      ink(2); line(jit([[x,y+3],[x,y+3-sh]],rnd,1.1));
+      for(i=0;i<2;i++){
+        var yy2=y+3-sh*(0.4+0.25*i), sd=(i%2?1:-1);
+        fillw(jit([[x,yy2],[x+sd*(5+g*6),yy2-4],[x+sd*(4+g*4),yy2+3.5]],rnd,0.9));
+      }
+      if(g>0.45){
+        var hr=3+g*6;
+        ink(1.8);
+        for(i=0;i<8;i++){
+          var pa=i*0.785;
+          fillw(jit([[x+Math.cos(pa)*hr*0.7,y+3-sh+Math.sin(pa)*hr*0.7],
+                     [x+Math.cos(pa)*hr*1.9,y+3-sh+Math.sin(pa)*hr*1.9],
+                     [x+Math.cos(pa+0.5)*hr*0.9,y+3-sh+Math.sin(pa+0.5)*hr*0.9]],rnd,0.7));
+        }
+        ctx.beginPath(); ctx.arc(x,y+3-sh,hr*0.75,0,6.283); ctx.fillStyle='#111'; ctx.fill();
+      }
+    } else if(kind===3){                                      // low leafy veg
+      ink(2);
+      var n=3+Math.floor(g*3);
+      for(i=0;i<n;i++){
+        var ang=-2.6+ (i/(n-1))*2.0, len=6+g*16;
+        fillw(jit([[x,y+3],
+                   [x+Math.cos(ang)*len, y+3+Math.sin(ang)*len],
+                   [x+Math.cos(ang+0.42)*len*0.85, y+3+Math.sin(ang+0.42)*len*0.85]],rnd,1.1));
+      }
+      if(g>0.8){
+        ctx.beginPath(); ctx.arc(x,y-1,3.4,0,6.283); ctx.fillStyle='#fff'; ctx.fill(); ctx.stroke();
+      }
+    } else {                                                  // climbing vine on a cane
+      var vh=10+g*32;
+      ink(1.8);
+      line(jit([[x+7,y+3],[x+7,y+3-vh]],rnd,1));              // cane
+      var steps=Math.max(2,Math.floor(g*7));
+      for(i=0;i<steps;i++){
+        var t=i/Math.max(1,steps-1), vy=y+3-vh*t, sd2=(i%2?1:-1);
+        line(jit([[x+7,vy],[x+7+sd2*7,vy-3]],rnd,0.9));
+        fillw(jit([[x+7+sd2*7,vy-3],[x+7+sd2*12,vy-6],[x+7+sd2*9,vy+1]],rnd,0.8));
+      }
+    }
+  }
+
+  /* ---------- the cars ----------------------------------------------------
+     Several can be on the driveway at once, so a burst of new rows doesn't queue
+     up behind a single vehicle. Each one is given its own parking spot, and the
+     spots fill from the far end so an arriving car never has to drive through a
+     parked one. */
+  var cars=[], SLOTS=[];
+  function computeSlots(){
+    SLOTS=[];
+    var half=26, x;
+    for(x=34+half; x<W-half; x+=58){
+      if(Math.abs(x-G.doorX)<48) continue;        // a car is ~50 wide: keep it fully off the walkway
+      SLOTS.push(x);
+    }
+    if(!SLOTS.length) SLOTS=[Math.max(40,G.doorX-72)];
+  }
+  function freeSlot(){
+    for(var i=SLOTS.length-1;i>=0;i--){           // furthest first: later cars stop short
+      var taken=false;
+      for(var j=0;j<cars.length;j++) if(cars[j].slot===i){ taken=true; break; }
+      if(!taken) return i;
+    }
+    return -1;
+  }
+  function drawCars(){
+    for(var i=0;i<cars.length;i++){
+      var c=cars[i], x=c.x, y=G.groundY, rnd=seeded(5+c.slot*13);
+      ink(2.5);
+      fillw(jit([[x-25,y+7],[x-21,y-4],[x-8,y-13],[x+9,y-13],[x+17,y-4],[x+25,y+7]],rnd,1.2));
+      ink(1.9);
+      line(jit([[x-8,y-12],[x-8,y-4]],rnd,1)); line(jit([[x+8,y-12],[x+8,y-4]],rnd,1));
+      line(jit([[x-21,y-3],[x+17,y-3]],rnd,1));
+      ctx.beginPath(); ctx.arc(x-13,y+7,4.6,0,6.283); ctx.fillStyle='#fff'; ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x+13,y+7,4.6,0,6.283); ctx.fillStyle='#fff'; ctx.fill(); ctx.stroke();
+    }
+  }
+  function stepCars(){
+    if(!SLOTS.length) computeSlots();
+    // send out as many cars as there are people waiting and spots to park in
+    while(pending.length > cars.length && folk.length+cars.length < MAXPOP){
+      var sl=freeSlot(); if(sl<0) break;
+      cars.push({ x:-60-cars.length*64, slot:sl, state:'in', t:0 });
+    }
+    for(var i=cars.length-1;i>=0;i--){
+      var c=cars[i], tx=SLOTS[c.slot];
+      if(c.state==='in'){
+        c.x+=3.4;
+        if(c.x>=tx){ c.x=tx; c.state='drop'; c.t=24; }
+      } else if(c.state==='drop'){
+        if(--c.t<=0){
+          var txt=pending.shift();
+          if(txt!==undefined) folk.push(newFolk(txt,c.x));
+          c.state='out';
+        }
+      } else {
+        c.x+=3.6;
+        if(c.x>W+70) cars.splice(i,1);
+      }
+    }
+  }
+
+  /* ---------- residents ---------- */
+  var CHAT=['hi!','cosy','tea?','nice','hello','snack?','zzz','ooh','hehe','warm','lovely'];
+  // little two-sided exchanges: they stop, turn to face each other and take turns talking
+  var TALKS=[
+    ['hi!','hey!','how goes it?','not bad'],
+    ['nice day','very','tea later?','please'],
+    ['seen the garden?','blooming','lovely','mm'],
+    ['need a hand?','almost done','shout if so','will do'],
+    ['cosy in here','it is','warm too','mm'],
+    ['hello!','hi there','busy?','a little'],
+    ['snack?','yes!','kitchen then','after you'],
+    ['tired?','a bit','same','hehe']
+  ];
+  // these only start turning up once the place has been open a good while
+  var ODD_TALKS=[
+    ['is it later?','it might be','oh','mm'],
+    ['did we build this?','i think so','hm','hm'],
+    ['the walls moved','only a little','ok','ok'],
+    ['how long have we','a while','a while','yes'],
+    ['im bigger today','me too','funny','funny']
+  ];
+  // builders are left alone so construction never stalls; everyone else is fair game
+  var CHATTY=['idle','toSpot','toExit','downPath','backPath','toPlot','doing','gardening'];
+  function startChat(a,b){
+    a.prevSt=a.st; b.prevSt=b.st;
+    a.st='chat';   b.st='chat';
+    a.chatPeer=b;  b.chatPeer=a;
+    a.lead=true;   b.lead=false;
+    var pool=(weird>0.4 && Math.random()<weird*0.6) ? ODD_TALKS : TALKS;
+    a.script=pool[(Math.random()*pool.length)|0];
+    a.chatT=0; a.lastTurn=-1;
+    a.turns=2+((Math.random()*3)|0);
+  }
+  function endChat(a){
+    var b=a.chatPeer;
+    a.st=a.prevSt||'idle'; a.chatPeer=null; a.lead=false;
+    a.cool=260+Math.random()*340;
+    if(b){ b.st=b.prevSt||'idle'; b.chatPeer=null; b.lead=false; b.cool=260+Math.random()*340; }
+  }
+  function newFolk(item,atX){
+    item = (item && typeof item==='object') ? item : {t:String(item||''), ty:''};
+    return { x:(atX===undefined?G.doorX:atX)-18, y:standY(G.groundY+4),
+             text:item.t, type:item.ty, face:-1, scale:0.55,
+             st:'toPath', floor:0, outside:true, onLadder:false,
+             tx:G.doorX, ty:standY(G.groundY+4), room:-1, plot:-1,
+             t:0, phase:Math.random()*6.3, say:0, sayTxt:'', cool:0, chatPeer:null };
+  }
+  function moveTo(c,tx,ty,sp){
+    var dx=tx-c.x, dy=ty-c.y, d=Math.sqrt(dx*dx+dy*dy);
+    if(d<sp){ c.x=tx; c.y=ty; return true; }
+    c.x+=dx/d*sp; c.y+=dy/d*sp;
+    if(Math.abs(dx)>0.4) c.face = dx>0?1:-1;
+    return false;
+  }
+  // walk toward a target on a given floor, taking the ladders when one is needed
+  function routeTo(c, targetFloor, tx, ty, sp){
+    if(c.floor<targetFloor){
+      var k=c.floor;
+      if(!ladders[k] || !ladders[k].built) return 'blocked';
+      if(!c.onLadder){ if(moveTo(c,ladderBase(k).x,standY(ladderBase(k).y),sp)) c.onLadder=true; }
+      else { var t1=ladderTop(k); if(moveTo(c,t1.x,standY(t1.y),sp*0.8)){ c.floor++; c.onLadder=false; } }
+      return 'moving';
+    }
+    if(c.floor>targetFloor){
+      var k2=c.floor-1, t2=ladderTop(k2), b2=ladderBase(k2);
+      if(!c.onLadder){ if(moveTo(c,t2.x,standY(t2.y),sp)) c.onLadder=true; }
+      else { if(moveTo(c,b2.x,standY(b2.y),sp*0.8)){ c.floor--; c.onLadder=false; } }
+      return 'moving';
+    }
+    return moveTo(c,tx,ty,sp) ? 'arrived' : 'moving';
+  }
+  function spotIn(rm,slot){
+    var R=roomRect(rm.idx);
+    return { x:R.x+20+((slot*27)%Math.max(20,R.w-44)), y:standY(floorLineY(R.f)) };
+  }
+
+  function step(){
+    if(drift && weirdT<WEIRD_FRAMES) weirdT++;
+    weird = drift ? weirdT/WEIRD_FRAMES : 0;
+    stepCars();
+    ensureRooms(folk.length+pending.length);
+    var i,c,j;
+    for(i=0;i<folk.length;i++){
+      c=folk[i];
+      if(c.scale<1) c.scale=Math.min(1,c.scale+0.004);
+      c.phase+=0.05;
+      if(c.say>0) c.say--;
+      if(c.cool>0) c.cool--;
+      // indoors and not on the ladder? settle onto the floor of whichever storey you're on
+      if(!c.outside && !c.onLadder){
+        var fl=standY(floorLineY(c.floor));
+        c.y += (fl-c.y)*0.25;
+      }
+
+      // once it has gone far enough they stop keeping house
+      var ph=cultPhase();
+      if(ph>=1){
+        if(isToucher(c,i)){
+          // this one has found the glass
+          c.outside=false; c.floor=0; c.onLadder=false;
+          if(!cult.tx) cult.tx=W*0.5;
+          cult.tx += cult.tdir*0.55;
+          if(cult.tx>W-46){ cult.tdir=-1; } if(cult.tx<46){ cult.tdir=1; }
+          c.x += (cult.tx-c.x)*0.06;
+          c.y += ((H-CH*0.62)-c.y)*0.06;
+          c.face = cult.tdir;
+          if(--cult.tapT<=0){
+            cult.tapT=70+Math.random()*70;
+            cult.prints.push({x:c.x+(Math.random()-0.5)*22, y:c.y-6+(Math.random()-0.5)*12});
+            if(cult.prints.length>16) cult.prints.shift();
+            c.say=120; c.sayTxt=GLASS_LINES[(cult.line++)%GLASS_LINES.length];
+          }
+          continue;
+        }
+        // everyone else: to the corner, backs turned
+        c.outside=false; c.onLadder=false;
+        var hs=huddleSpot(i);
+        var rr2=routeTo(c,0,hs.x,hs.y-CH*0.45,1.0);
+        c.st = (rr2==='arrived') ? 'huddle' : 'toHuddle';
+        if(rr2==='arrived'){
+          c.face=-1;                                   // facing the idol, away from you
+          if(ph>=2 && c.say<=0 && Math.random()<0.006){
+            c.say=90; c.sayTxt = (i===1) ? '. . .' : ['...','shh','it hears','soon','again','yes'][(Math.random()*6)|0];
+          }
+        }
+        continue;
+      }
+
+      if(c.st==='chat'){                       // stand still and take turns talking
+        var pr=c.chatPeer;
+        if(!pr || pr.st!=='chat' || pr.chatPeer!==c){ c.st=c.prevSt||'idle'; c.chatPeer=null; continue; }
+        c.face = (pr.x>c.x) ? 1 : -1;
+        if(c.lead){
+          c.chatT++;
+          var turn=(c.chatT/58)|0;
+          if(turn!==c.lastTurn && turn<c.turns*2){
+            c.lastTurn=turn;
+            var speaker=(turn%2===0)?c:pr;
+            speaker.say=52;
+            speaker.sayTxt=c.script[turn%c.script.length];
+          }
+          if(c.chatT > 58*c.turns*2 + 20) endChat(c);
+        }
+        continue;
+      }
+      if(!(c.cool>0) && !c.onLadder && CHATTY.indexOf(c.st)>=0){   // pass someone? stop for a word
+        for(j=0;j<folk.length;j++){
+          var ot=folk[j];
+          if(ot===c || (ot.cool>0) || ot.onLadder || CHATTY.indexOf(ot.st)<0) continue;
+          if(Math.abs(ot.x-c.x)<52 && Math.abs(ot.y-c.y)<24 && Math.random()<0.012){
+            startChat(c,ot); break;
+          }
+        }
+        if(c.st==='chat') continue;
+      }
+
+      /* --- arriving --- */
+      if(c.st==='toPath'){ if(moveTo(c,G.doorX,standY(G.walkTop+3),1.5)) c.st='upPath'; continue; }
+      if(c.st==='upPath'){ if(moveTo(c,G.doorX,standY(G.doorY),1.3)){ c.outside=false; c.floor=0; c.st='idle'; } continue; }
+
+      /* --- heading out to the garden --- */
+      if(c.st==='toExit'){
+        var r=routeTo(c,0,G.doorX,standY(G.doorY),1.25);
+        if(r==='arrived'){ c.outside=true; c.st='downPath'; }
+        else if(r==='blocked') c.st='idle';
+        continue;
+      }
+      if(c.st==='downPath'){ if(moveTo(c,G.doorX,standY(G.walkTop-3),1.3)) c.st='toPlot'; continue; }
+      if(c.st==='toPlot'){
+        var pp=plotPos(c.plot);
+        if(!plots[c.plot]){ c.st='backPath'; continue; }
+        if(moveTo(c,pp.x-13,standY(pp.y+4),1.2)){ c.st='gardening'; c.t=420+Math.random()*520; }
+        continue;
+      }
+      if(c.st==='gardening'){
+        var pl=plots[c.plot];
+        if(pl) pl.g=Math.min(1,pl.g+0.0011);
+        if(c.say<=0 && Math.random()<0.003){ c.say=110; c.sayTxt=pl&&pl.g>0.8?'bloom!':'growing'; }
+        if(--c.t<=0) c.st='backPath';
+        continue;
+      }
+      if(c.st==='backPath'){ if(moveTo(c,G.doorX,standY(G.doorY),1.3)){ c.outside=false; c.floor=0; c.st='idle'; } continue; }
+
+      /* --- inside --- */
+      if(c.st==='idle'){
+        var job=nextBuild();
+        var crew=0; for(j=0;j<folk.length;j++) if(folk[j].st==='toBuild'||folk[j].st==='build') crew++;
+        if(job && crew<2){
+          if(job.kind==='ladder'){ c.job=job; c.st='toBuild'; }
+          else { c.job=job; c.st='toBuild'; }
+        } else if(plots.length && Math.random()<0.58){
+          c.plot=Math.floor(Math.random()*plots.length); c.st='toExit';
+        } else {
+          var open=[]; for(j=0;j<rooms.length;j++) if(rooms[j].built) open.push(rooms[j]);
+          if(open.length){
+            var pick=open[Math.floor(Math.random()*open.length)];
+            var sp=spotIn(pick,i); c.room=pick.idx; c.tx=sp.x; c.ty=sp.y; c.st='toSpot';
+          }
+        }
+        continue;
+      }
+      if(c.st==='toBuild'){
+        var jb=c.job, tf, txy;
+        if(!jb){ c.st='idle'; continue; }
+        if(jb.kind==='ladder'){ tf=jb.k; var sb=ladderBase(jb.k); txy={x:sb.x+20,y:standY(sb.y)}; }
+        else { var R2=roomRect(jb.i); tf=R2.f; txy={x:R2.x+R2.w*0.5,y:standY(floorLineY(R2.f))}; }
+        var rr=routeTo(c,tf,txy.x,txy.y,1.25);
+        if(rr==='arrived') c.st='build';
+        else if(rr==='blocked'){ c.job=null; c.st='idle'; }
+        continue;
+      }
+      if(c.st==='build'){
+        var jb2=c.job;
+        if(!jb2){ c.st='idle'; continue; }
+        if(jb2.kind==='ladder'){
+          var stt=ladders[jb2.k];
+          if(stt.built){ c.job=null; c.st='idle'; continue; }
+          stt.work++;
+          if(stt.work>=LADDERWORK){ stt.built=true; c.job=null; c.st='idle'; c.say=100; c.sayTxt='ladder!'; }
+        } else {
+          var rm2=rooms[jb2.i];
+          if(!rm2 || rm2.built){ c.job=null; c.st='idle'; continue; }
+          rm2.work++;
+          if(rm2.work>=WORK){ rm2.built=true; c.job=null; c.st='idle'; c.say=100; c.sayTxt='done!'; }
+        }
+        continue;
+      }
+      if(c.st==='toSpot'){
+        var rmx=rooms[c.room];
+        if(!rmx){ c.st='idle'; continue; }
+        var rt=routeTo(c,roomFloor(c.room),c.tx,c.ty,1.15);
+        if(rt==='arrived'){ c.st='doing'; c.t=240+Math.random()*420; }
+        else if(rt==='blocked') c.st='idle';
+        continue;
+      }
+      if(c.st==='doing'){
+        if(--c.t<=0) c.st='idle';
+        if(c.say<=0 && Math.random()<0.004){
+          for(j=0;j<folk.length;j++){
+            var o=folk[j];
+            if(o!==c && Math.abs(o.x-c.x)<46 && Math.abs(o.y-c.y)<24){
+              c.say=110; c.sayTxt=CHAT[Math.floor(Math.random()*CHAT.length)]; break;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /* ---------- drawing residents ---------- */
+  function bubble(c,h){
+    if(c.say<=0||!c.sayTxt) return;
+    ctx.font='700 10px "Segoe UI",system-ui,Arial,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    var w=ctx.measureText(c.sayTxt).width+14, bx=c.x, by=c.y-h*0.72-13;
+    ink(1.7);
+    path([[bx-w/2,by-8],[bx+w/2,by-8],[bx+w/2,by+8],[bx-w/2+6,by+8],[bx-w/2+1,by+14],[bx-w/2+2,by+8],[bx-w/2,by+8]],true);
+    ctx.fillStyle='#fff'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#111'; ctx.fillText(c.sayTxt,bx,by);
+  }
+  function drawFolk(){
+    if(!img||!img.complete||!img.naturalWidth) return;
+    var ratio=img.naturalWidth/img.naturalHeight, i;
+    for(i=0;i<folk.length;i++){
+      var c=folk[i], h=CH*c.scale*(1+weird*0.5), w=h*ratio, tilt=0, dy=0;
+      var art=(c.type && tinted[c.type]) ? tinted[c.type] : img;   // strain colour
+      var robed = cultPhase()>=2 && !isToucher(c,i);
+      var act = (c.st==='doing' && c.room>=0) ? ROOMS[c.room%ROOMS.length].act : '';
+      if(c.st==='build'){ tilt=Math.sin(c.phase*2.4)*0.30; dy=-(1-Math.cos(c.phase*2.4))*2.4; }
+      else if(c.st==='gardening'){ tilt=0.34+Math.sin(c.phase*1.5)*0.13; dy=2; }
+      else if(c.st==='doing'){
+        if(act==='sleep'){ tilt=1.5; dy=4; }
+        else if(act==='cook'){ dy=-Math.abs(Math.sin(c.phase*1.6))*2.4; }
+        else if(act==='play'){ dy=-Math.abs(Math.sin(c.phase*2.2))*5; }
+        else if(act==='read'){ tilt=0.16; }
+        else { dy=-Math.abs(Math.sin(c.phase*0.7))*1.2; }
+      } else if(c.onLadder){ tilt=0; dy=Math.sin(c.phase*3.4)*1.2; }   // climbing
+      else if(c.st==='chat'){ tilt=Math.sin(c.phase*0.9)*0.07; }        // standing, talking
+      else { tilt=Math.sin(c.phase*1.6)*0.12; }
+      ctx.save();
+      ctx.translate(c.x,c.y+dy); ctx.rotate(tilt);
+      if(robed){
+        drawRobe(c,h,i===1);
+      } else {
+        if(isToucher(c,i)){ h*=2.7; w=h*ratio; cult.tPos={x:c.x,y:c.y+dy,h:h}; }   // up against the glass
+        ctx.scale(c.face,1);
+        ctx.drawImage(art,-w/2,-h/2,w,h);
+        ctx.scale(c.face,1);
+      }
+      if(c.text){
+        var t=c.text.length>10?c.text.slice(0,9)+'…':c.text;
+        ctx.font='700 '+Math.max(6,Math.round(7.5*c.scale))+'px "Segoe UI",system-ui,Arial,sans-serif';
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.lineWidth=2.4; ctx.strokeStyle='#fff'; ctx.lineJoin='round';
+        ctx.strokeText(t,0,h*0.20); ctx.fillStyle='#111'; ctx.fillText(t,0,h*0.20);
+      }
+      ctx.restore();
+      bubble(c,h);
+    }
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    drawYard(); drawHouse(); drawIdol(); drawCars(); drawFolk(); drawGlass();
+  }
+  function frame(){
+    step(); draw();
+    var ht=document.getElementById('houseTitle');
+    if(ht){
+      var want = weird>0.88 ? 'we are still here'
+               : weird>0.66 ? 'catmoeba home'
+               : 'Catmoeba House';
+      if(ht.textContent!==want) ht.textContent=want;
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  function kick(){ if(!raf && !HIDDEN && !document.hidden) raf=requestAnimationFrame(frame); }
+  function stop(){ if(raf){ cancelAnimationFrame(raf); raf=null; } }
+
+  function sync(texts){
+    if(HIDDEN) return;
+    texts=texts.slice(0,MAXPOP);
+    var have=folk.length+pending.length, i;
+    for(i=0;i<Math.min(folk.length,texts.length);i++){ folk[i].text=texts[i].t; folk[i].type=texts[i].ty; }
+    if(texts.length>have) for(i=have;i<texts.length;i++) pending.push(texts[i]);
+    else if(texts.length<folk.length){ folk.length=Math.max(0,texts.length); pending.length=0; }
+    ensureRooms(Math.max(1,texts.length));
+    kick();
+  }
+  function setHidden(v){
+    HIDDEN=v;
+    document.body.classList.toggle('critters-on', !v);
+    offBtn.classList.toggle('on', !v);
+    offBtn.title = v ? 'Open the catmoeba house' : 'Close the catmoeba house';
+    if(v){ stop(); weirdT=0; weird=0; setDrift(false); }   // a fresh, tidy house next time
+    else setTimeout(function(){ measure(); kick(); },30);
+    if(typeof rescale==='function') setTimeout(rescale,40);
+  }
+  function setDrift(v){
+    drift=v;
+    if(!v){ weirdT=0; weird=0; cult.prints.length=0; cult.tx=0; cult.tapT=0; cult.line=0; }
+    var db=document.getElementById('driftBtn');
+    if(db){
+      db.classList.toggle('on',v);
+      db.title = v ? 'Settle the house back down' : 'Let them get creative';
+    }
+  }
+  var driftBtn=document.getElementById('driftBtn');
+  if(driftBtn) driftBtn.addEventListener('click',function(){ setDrift(!drift); });
+  offBtn.addEventListener('click',function(){ setHidden(!HIDDEN); if(!HIDDEN) crittersSync(); });
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) stop(); else kick(); });
+  window.addEventListener('resize',function(){ if(!HIDDEN){ measure(); kick(); } });
+
+  var srcEl=document.getElementById('mascotSrc');
+  if(srcEl){
+    img=new Image(); img.onload=function(){ makeTints(); kick(); }; img.src=srcEl.src;
+    var bi=offBtn.querySelector('img'); if(bi) bi.src=srcEl.src;
+  }
+  measure();
+  setHidden(true);
+  return {
+    sync:sync,
+    setWeird:function(v){ setDrift(true); weirdT=Math.max(0,Math.min(1,v))*WEIRD_FRAMES; weird=weirdT/WEIRD_FRAMES; },
+    state:function(){
+      return { pop:folk.length, waiting:pending.length, cars:cars.length, slots:SLOTS.length,
+               rooms:rooms.length, built:rooms.filter(function(r){return r.built;}).length,
+               ladders:ladders.filter(function(s){return s.built;}).length,
+               plots:plots.length,
+               grown:plots.filter(function(p){return p.g>0.05;}).length,
+               upstairs:folk.filter(function(f){return f.floor>0;}).length,
+               outside:folk.filter(function(f){return f.outside;}).length,
+               chatting:folk.filter(function(f){return f.st==='chat';}).length,
+               drift:drift, weird:Math.round(weird*100)/100,
+               phase:cultPhase(), prints:cult.prints.length };
+    }
+  };
+})();
+
+function critterTextForRow(r){
+  if(!r) return '';
+  return (((r.strain!==undefined) ? (r.strain||r.brand||'') : (r.name||''))+'').trim();
+}
+// the strain type a row implies, normalised to Sativa / Hybrid / Indica
+function critterTypeForRow(r){
+  if(!r) return '';
+  var raw = (r.strain!==undefined) ? boxStrainType(r) : (r.type||'');
+  var full = strainFull(raw);
+  return (full==='Sativa'||full==='Hybrid'||full==='Indica') ? full : '';
+}
+function crittersSync(){
+  try{
+    var seen={}, out=[];
+    PRODUCT_SIZES.concat(['box']).forEach(function(sz){
+      (store[sz]||[]).forEach(function(r){
+        if(!r || !r.named) return;
+        var t=critterTextForRow(r); if(!t) return;
+        var k=t.toLowerCase(); if(seen[k]) return;
+        seen[k]=1; out.push({ t:t, ty:critterTypeForRow(r) });
+      });
+    });
+    CRITTERS.sync(out);
+  }catch(e){}
+}
+function commitCritterName(r){
+  if(!r) return;
+  var s=critterTextForRow(r);
+  var was=!!r.named;
+  r.named = !!s;
+  if(was!==r.named || r.named) crittersSync();
+}
+
+/* ---------- publish to the showroom board ---------- */
+var PUBLISH_URL='https://emeraldtrianglecannabis.com/dealdisplay/publish.php';
+var PW_KEY='etcShowroomPassword';
+var pubOverlay=document.getElementById('pubOverlay');
+var pubPw=document.getElementById('pubPw');
+
+// the strain type (Sativa/Hybrid/Indica) isn't stored on box rows — look it up by strain name
+// from the product sizes, so the board can show the right colored pill.
+function strainTypeOf(name){
+  var key=(name||'').trim().toLowerCase(); if(!key) return '';
+  var found='';
+  PRODUCT_SIZES.forEach(function(sz){
+    if(found) return;
+    (store[sz]||[]).forEach(function(r){
+      if(!found && (r.name||'').trim().toLowerCase()===key && r.type) found=r.type;
+    });
+  });
+  return found;
+}
+// box rows -> board items (one card per brand+strain+product; batches collapse into one card)
+function showroomItems(){
+  var seen={}, out=[];
+  (store.box||[]).forEach(function(r){
+    var strain=(r.strain||'').trim(), brand=(r.brand||'').trim();
+    if(!strain && !brand) return;
+    var product=(r.type||'').trim();
+    var k=(brand+'|'+strain+'|'+product).toLowerCase();
+    if(seen[k]) return; seen[k]=1;
+    out.push({brand:brand, strain:strain, type:strainFull(boxStrainType(r)), product:product});
+  });
+  return out;
+}
+function setPubMsg(txt,cls){ var el=document.getElementById('pubMsg'); el.textContent=txt||''; el.className='pub-msg'+(cls?(' '+cls):''); }
+function openPublish(){
+  var items=showroomItems();
+  if(!items.length){ alert('There are no box labels to publish yet.\n\nAdd some box-label rows first (or import a METRC file), then publish.'); return; }
+  document.getElementById('pubSub').innerHTML='This replaces what the showroom screen is showing with these <b>'+items.length+'</b> item'+(items.length>1?'s':'')+':';
+  var list=document.getElementById('pubList'); list.innerHTML='';
+  items.forEach(function(it){
+    var d=document.createElement('div');
+    d.innerHTML='<b>'+(it.strain||'(no strain)')+'</b>'+(it.brand?(' — '+it.brand):'')+(it.product?(' · '+it.product):'');
+    list.appendChild(d);
+  });
+  var saved=''; try{ saved=localStorage.getItem(PW_KEY)||''; }catch(e){}
+  pubPw.value=saved;
+  setPubMsg('','');
+  pubOverlay.classList.add('show');
+  setTimeout(function(){ (saved?document.getElementById('pubGo'):pubPw).focus(); },50);
+}
+function closePublish(){ pubOverlay.classList.remove('show'); }
+function doPublish(){
+  var pw=pubPw.value;
+  if(!pw){ setPubMsg('Please type the showroom password.','err'); pubPw.focus(); return; }
+  var items=showroomItems();
+  var btn=document.getElementById('pubGo');
+  btn.disabled=true; setPubMsg('Publishing…','busy');
+  // text/plain keeps this a "simple" request so the browser doesn't need a CORS preflight
+  fetch(PUBLISH_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+                     body:JSON.stringify({password:pw,items:items})})
+    .then(function(r){ return r.json().then(function(j){ return {status:r.status,body:j}; }); })
+    .then(function(res){
+      btn.disabled=false;
+      if(res.body && res.body.ok){
+        try{ if(document.getElementById('pubRemember').checked) localStorage.setItem(PW_KEY,pw); else localStorage.removeItem(PW_KEY); }catch(e){}
+        closePublish();
+        toast('✓ '+res.body.message+' The showroom screen updates within 30 seconds.');
+      } else {
+        setPubMsg((res.body && res.body.message) ? res.body.message : ('Publish failed (error '+res.status+').'),'err');
+        if(res.status===401){ try{ localStorage.removeItem(PW_KEY); }catch(e){} pubPw.select(); }
+      }
+    })
+    .catch(function(){
+      btn.disabled=false;
+      setPubMsg('Could not reach the website. Check the internet connection and try again.','err');
+    });
+}
+document.getElementById('publishBtn').addEventListener('click',openPublish);
+document.getElementById('pubCancel').addEventListener('click',closePublish);
+document.getElementById('pubGo').addEventListener('click',doPublish);
+pubPw.addEventListener('keydown',function(e){ if(e.key==='Enter') doPublish(); });
+pubOverlay.addEventListener('click',function(e){ if(e.target===pubOverlay) closePublish(); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape' && pubOverlay.classList.contains('show')) closePublish(); });
+
 /* ---------- init ---------- */
-store={large:defaultRows(), small:defaultRows(), box:null};
+store={large:defaultRows(), medium:defaultRows(), small:defaultRows(), combo:defaultRows(), box:null};
+SHEETS.forEach(function(s){ store['sheet_'+s.key]=sheetDefaults(s); });
 data=store[sizeEl.value];
-setPageSize();applySizeClass();renderRows();build();checkUpdate();
+setPageSize();applySizeClass();renderRows();build();updateLinkMsg();checkUpdate();
+openImport();   // greet with the drag-and-drop importer
 </script>
 </body>
 </html>

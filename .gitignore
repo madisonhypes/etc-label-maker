@@ -1,0 +1,13 @@
+__pycache__/
+build-assets/app.download
+build-assets/*.ttf
+*.zip
+# local-only: backups, print test sheets, scratch art
+*.bak
+*-test.html
+build-assets/bg.jpg
+build-assets/rye.woff2
+# cut-down copies of Windows fonts: fine baked into app.html, but not to be
+# handed out as font files. extract_sheets.py remakes them on this PC.
+build-assets/sheets/font_algerian.woff2
+build-assets/sheets/font_bahn.woff2

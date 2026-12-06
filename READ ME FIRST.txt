@@ -9,12 +9,14 @@ Everything happens in one window: pick a size, type the strains, print.
 WHAT EACH FILE DOES  (read this once — it clears up everything)
 ────────────────────────────────────────────────────────────
 
-  ETC Label Maker.vbs   ← THE LAUNCHER. This is what you click.
-                          It checks GitHub, downloads a newer program if
-                          there is one, then opens it.
-                          *** This file never changes on its own. If the
-                          launcher itself is ever updated, copy the new one
-                          onto each PC — only app.html auto-downloads. ***
+  ETC Label Maker.bat   ← THE LAUNCHER. This is what you click.
+                          All it does is open app.html in its own window.
+                          It never downloads or writes anything — the app
+                          updates itself once it is open (see below).
+
+  ETC Label Maker.vbs   ← The OLD launcher. Virus scanners started blocking
+                          it (it downloaded files, which is what malware
+                          does too). Safe to delete. Use the .bat instead.
 
   app.html              ← THE PROGRAM. The actual label maker.
                           This is the file that gets updated automatically.
@@ -26,6 +28,9 @@ WHAT EACH FILE DOES  (read this once — it clears up everything)
   app.template.html     ← (for the developer) the source the program is built
   build.py                from. Staff can ignore these two.
   build-assets\           Fonts + frame artwork used to build app.html.
+                          extract_sheets.py in there rebuilds the coupon
+                          and sign sheets' artwork/fonts/layout from the
+                          PSDs — only needed if a PSD itself is changed.
 
 
 ────────────────────────────────────────────────────────────
@@ -42,7 +47,8 @@ There are TWO version.txt files. They are NOT the same and do NOT have to match:
      Describes the newest app.html. This is the one that tells every computer
      "a new version exists."  >> This is the one you upload when you update. <<
 
-The launcher compares the two numbers and downloads if GitHub is newer.
+The app compares the two numbers every time it opens and, if GitHub is newer,
+switches to the new version on the spot.
 
 
 ────────────────────────────────────────────────────────────
@@ -52,22 +58,17 @@ INSTALL  (one time, ~1 minute — on each staff computer)
 1. Put THIS WHOLE FOLDER somewhere permanent — Documents is a good spot.
    Keep the files together; the launcher looks for app.html next to it.
 
-2. Double-click  "ETC Label Maker.vbs"  once.
+2. Double-click  "ETC Label Maker.bat"  once.
    If Windows SmartScreen warns the first time: "More info" → "Run anyway".
-   The app opens AND a pinnable "ETC Label Maker" shortcut (with the tag icon)
-   is placed on your Desktop automatically.
 
 3. PIN TO TASKBAR (optional but handy):
-   Right-click the new Desktop "ETC Label Maker" shortcut →
-   "Show more options" → "Pin to taskbar".
-   (If that option isn't there, just DRAG the shortcut onto the taskbar.)
-   You can then delete the Desktop shortcut — the taskbar pin stays.
+   While the app is open, right-click its icon on the taskbar → "Pin to
+   taskbar". Done — from then on one click opens it.
+   For a Desktop icon instead: right-click "ETC Label Maker.bat" →
+   "Show more options" → "Send to" → "Desktop (create shortcut)".
 
 Requirements: Google Chrome or Microsoft Edge must be installed (one of them
 almost always is). Nothing else to install — no Python, no setup.
-
-Note: the pinnable shortcut is created once per computer. If you delete it and
-want it back, delete  %LocalAppData%\ETCLabelMaker\shortcut.created  and relaunch.
 
 
 ────────────────────────────────────────────────────────────
@@ -95,6 +96,25 @@ USING THE PROGRAM
    then press Print.
       • To save a PDF instead, choose "Save as PDF" as the destination.
 
+COUPON AND SIGN SHEETS: four more choices at the bottom of the Label size
+list. Each one is a Photoshop sheet with its text made live:
+      • Coupons — Mix & Match   (legal, 16)   quantity "for" price + stub
+      • Coupons — SALE price    (legal, 12)   price + stub
+      • Coupons — % off         (legal, 16)   big line, small line + stub
+      • Signs — price / mix & match (letter, 15)
+One row per coupon, named column-row like the PSD layers (3-2 = third
+column, second one down). The "All" row at the top changes every coupon at
+once. Type and the preview redraws in the same fonts; long text shrinks to
+stay inside its frame. On the signs, the Header box switches a sign between
+a plain price sign and one with the MIX & MATCH banner on top.
+   TO USE LESS INK: click "×" on a row — that coupon comes off the page and
+   the others stay exactly where they are, so the sheet still cuts the same.
+   "+ Add row" puts the missing one back in its own spot. "Clear" brings
+   the whole sheet back the way it was designed.
+   PRINTING: coupons need LEGAL paper (8.5 x 14), signs need LETTER. In the
+   print window check Paper size matches and Scale says 100 / Default —
+   not "Fit to page".
+
 INK SAVING: only the rows in the grid are printed. Want just one label?
 Remove the other rows with "×". Want three of the same? Put it on three rows.
 
@@ -105,15 +125,17 @@ Label colors are fixed:  Sativa = magenta,  Hybrid = green,  Indica = purple.
 HOW TO TELL UPDATES ARE WORKING
 ────────────────────────────────────────────────────────────
 
-Top-left shows a green version badge (e.g. v1.1.0). Bottom-right shows status:
+It's automatic. Every time the program opens it asks GitHub for the newest
+version and, if there is one, switches to it right there — you'll see a
+small "Updated to v…" note. You can also click "↻ Check for update" at the
+top any time while it's open.
+
+Top-left shows a green version badge (e.g. v1.46.0). Bottom-right shows status:
       "up to date"        → you have the newest
-      "update ready…"     → a newer version is on GitHub; it installs the
-                            next time the shortcut is double-clicked (the
-                            badge also turns orange and shows the new number)
       "offline"           → no internet; running the copy you have
 
-(The launcher does the actual downloading before the window opens. The status
-line is just so you can see what's going on.)
+The app.html in this folder is only the starting point — it doesn't need to
+be the newest, because the newest is fetched on every launch.
 
 
 ────────────────────────────────────────────────────────────
@@ -121,6 +143,17 @@ FOR THE OWNER — HOW TO SHIP AN UPDATE
 ────────────────────────────────────────────────────────────
 
 Repo:  https://github.com/madisonhypes/etc-label-maker
+
+THE ONE-STEP WAY (from this PC):
+     1. Raise the number in version.txt.
+     2. Run:   python publish.py "what changed"
+   It rebuilds app.html, sends only the program's own files to GitHub, and
+   confirms GitHub shows the new version. It stops without sending if the
+   version number was not raised. (First time only: it will ask you to sign
+   in to GitHub in a pop-up window.)   python publish.py --check   shows what
+   would be sent without sending anything.
+
+THE BY-HAND WAY (still works, e.g. from another computer):
 
 If you only changed wording/logic in app.html directly, skip to step 3.
 If you changed the template, fonts, or frame art:
@@ -137,10 +170,10 @@ If you changed the template, fonts, or frame art:
 Next time anyone opens the shortcut, they get the new version automatically.
 Nothing to reinstall, nothing to uninstall.
 
-NOTE: Changes to the LAUNCHER itself (ETC Label Maker.vbs) do NOT auto-update —
-only app.html does. If the .vbs changes, copy the new one to each PC once.
+NOTE: The launcher (ETC Label Maker.bat) does NOT auto-update — only app.html
+does. If the .bat ever changes, copy the new one to each PC once.
 
 Never put customer or sales data in this repo — only the program itself is
 ever downloaded.
 
-Bundled version: 1.1.0
+Bundled version: 1.48.0

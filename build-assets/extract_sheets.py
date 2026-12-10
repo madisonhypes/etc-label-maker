@@ -332,6 +332,8 @@ def main(folder):
         for mode in 'AB':
             if g['mode'] == mode: pos[mode] = dict(x=r2(g['mainpos']['x']), y=r2(g['mainpos']['y']), size=r2(g['mainpos']['size']))
             else: pos[mode] = dict(x=r2(fx + tmpl[mode][0]), y=r2(fy + tmpl[mode][1]), size=r2(tmpl[mode][2]))
+        # the PSD's top-left sign has its price sitting ~25 px right of centre; the owner wants it centred
+        if (g['col'], g['row']) == (1, 1) and g['mode'] == 'A': pos['A']['x'] = r2(fx)
         hx = g['head']['bbox'][0] - 6 if g['head'] else fx + hdx; hy = g['head']['bbox'][1] - 6 if g['head'] else fy + hdy
         sx = g['scroll'].bbox[0] if g['scroll'] else fx + sdx; sy = g['scroll'].bbox[1] if g['scroll'] else fy + sdy
         fp = g['footpos']

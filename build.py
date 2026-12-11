@@ -21,6 +21,7 @@ def sheet_tweaks(raw):
     out = []
     for sh in sheets:
         if sh["key"] == "mix":
+            for it in sh["items"]: it["d"]["qty"] = "2"      # every coupon starts as "2 for" (letter and legal)
             # a LETTER version: the same coupons at the same size, first three columns only
             # (the fourth does not fit on 11 in). Nothing is moved - the page is a 3300 px wide
             # window onto the legal sheet, slid so the three columns sit centred.

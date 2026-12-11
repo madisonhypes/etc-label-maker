@@ -564,8 +564,9 @@ function renderSheet(pageEl,sh,rows){
       probe.textContent='n'+str+'n'; const a=probe.getComputedTextLength(); probe.textContent='nn'; return (a-probe.getComputedTextLength())/100; }
     probe.textContent=str; return probe.getComputedTextLength()/100;
   }
+  let host=svg;   // where the current item is being drawn
   const val=function(r,k){ return String(r[k]==null?'':r[k]).trim(); };
-  const pic=function(name,b){ svgEl('image',{href:SHEET_IMG[name],x:b[0],y:b[1],width:b[2],height:b[3]},svg); };
+  const pic=function(name,b){ svgEl('image',{href:SHEET_IMG[name],x:b[0],y:b[1],width:b[2],height:b[3]},host); };
   // white first, wide, then black on top: Photoshop's "outside stroke" that clears the frame behind the text
   function haloed(halo,scale,make){ if(halo) make({fill:'#fff',stroke:'#fff','stroke-width':(2*halo/scale).toFixed(2),'stroke-linejoin':'round'}); make({fill:'#000'}); }
 
@@ -585,7 +586,7 @@ function renderSheet(pageEl,sh,rows){
       const size=Math.min(s.size,room/Math.max(0.05,Math.max.apply(null,lines.map(unit))));
       const lead=(s.lead||0)*(size/s.size), y0=(s.lines>1&&lines.length===1)?s.lead/2:0;
       haloed(s.halo,scale,function(paint){
-        const t=svgEl('text',Object.assign({transform:'matrix('+s.m.join(',')+')','text-anchor':'middle','font-family':SHEET_FAM[s.f],'font-size':size.toFixed(3)},paint),svg);
+        const t=svgEl('text',Object.assign({transform:'matrix('+s.m.join(',')+')','text-anchor':'middle','font-family':SHEET_FAM[s.f],'font-size':size.toFixed(3)},paint),host);
         lines.forEach(function(line,k){
           // Photoshop centres a line on its letters plus their tracking; nx is the half-step that matches it
           const x=((s.nx||0)*trAt(line.length-1)*size).toFixed(3), y=(y0+k*lead).toFixed(3);
@@ -614,7 +615,7 @@ function renderSheet(pageEl,sh,rows){
         }
         return el.getComputedTextLength();
       }
-      const el=svgEl('text',{x:s.x,y:s.y,'text-anchor':'middle','font-family':SHEET_FAM.SheetPrice,fill:'#000'},svg);
+      const el=svgEl('text',{x:s.x,y:s.y,'text-anchor':'middle','font-family':SHEET_FAM.SheetPrice,fill:'#000'},host);
       const room=set(el,P.ref,1)*1.02, wide=set(el,price,1);
       if(wide>room) set(el,price,room/wide);
     },
@@ -627,7 +628,7 @@ function renderSheet(pageEl,sh,rows){
       const room=fw+gap+w0*2.6;                       // about a 3-digit quantity before it has to shrink
       if(w+gap+fw>room){ const k=(room-gap-fw)/w; size*=k; w*=k; }
       const left=centre-(w+gap+fw)/2;
-      if(qty) svgEl('text',{x:(left+w/2).toFixed(2),y:s.y,'text-anchor':'middle','font-family':SHEET_FAM.SheetPrice,'font-size':size.toFixed(2),fill:'#000'},svg).textContent=qty;
+      if(qty) svgEl('text',{x:(left+w/2).toFixed(2),y:s.y,'text-anchor':'middle','font-family':SHEET_FAM.SheetPrice,'font-size':size.toFixed(2),fill:'#000'},host).textContent=qty;
       pic(s.img,[(left+w+gap).toFixed(2),s.box[1],fw,s.box[3]]);
     },
 
@@ -635,7 +636,7 @@ function renderSheet(pageEl,sh,rows){
     T2:function(s,r){
       const a=val(r,s.k1), b=val(r,s.k2);
       const room=Math.max(adv(s.ref1,s.f)*s.s1,adv(s.ref2,s.f)*s.s2)*1.2;
-      const t=svgEl('text',{transform:'matrix('+s.m.join(',')+')','text-anchor':'middle','font-family':SHEET_FAM[s.f],fill:'#000'},svg);
+      const t=svgEl('text',{transform:'matrix('+s.m.join(',')+')','text-anchor':'middle','font-family':SHEET_FAM[s.f],fill:'#000'},host);
       [[a,s.s1,0],[b,s.s2,s.lead]].forEach(function(L){
         if(!L[0]) return;
         const size=Math.min(L[1],room/Math.max(0.05,adv(L[0],s.f)));
@@ -647,7 +648,7 @@ function renderSheet(pageEl,sh,rows){
     J:function(s,r){
       const str=(val(r,s.k1)+' '+val(r,s.k2)).trim(); if(!str) return;
       const n=(/^[\d.,]+/.exec(str)||[''])[0].length;
-      const el=svgEl('text',{transform:'matrix('+s.m.join(',')+')','text-anchor':'middle','font-family':SHEET_FAM[s.f],fill:'#000'},svg);
+      const el=svgEl('text',{transform:'matrix('+s.m.join(',')+')','text-anchor':'middle','font-family':SHEET_FAM[s.f],fill:'#000'},host);
       function set(k){
         while(el.firstChild) el.removeChild(el.firstChild);
         if(n) svgEl('tspan',{'font-size':(s.s1*k).toFixed(3)},el).textContent=str.slice(0,n);
@@ -682,7 +683,7 @@ function renderSheet(pageEl,sh,rows){
         toks.forEach(function(t){
           const size=pos.size*t.k*fit;
           if(t.txt!==' ') svgEl('text',Object.assign({transform:'translate('+x.toFixed(2)+','+(pos.y-(t.rise||0)*pos.size*fit).toFixed(2)+') scale(1,'+t.vs+')','font-family':SHEET_FAM[t.fam],
-            'font-size':size.toFixed(2),'letter-spacing':(t.tr*size).toFixed(2)},paint),svg).textContent=t.txt;
+            'font-size':size.toFixed(2),'letter-spacing':(t.tr*size).toFixed(2)},paint),host).textContent=t.txt;
           x+=t.w*fit;
         });
       });
@@ -691,6 +692,8 @@ function renderSheet(pageEl,sh,rows){
 
   rows.forEach(function(r){
     const it=sh.items[r.slot]; if(!it) return;
+    // an item may be a copy of another one's design, slid to its own place on the sheet
+    host=(it.dx||it.dy)?svgEl('g',{transform:'translate('+(it.dx||0)+','+(it.dy||0)+')'},svg):svg;
     it.art.forEach(function(a){ pic(a[0],a.slice(1)); });
     it.s.forEach(function(s){ DRAW[s.t](s,r); });
   });
@@ -700,7 +703,7 @@ function renderSheet(pageEl,sh,rows){
 
 function curSheet(){ return SHEET_BY[sizeEl.value]||null; }
 // one entry in the Label size list per sheet
-SHEETS.forEach(function(s){ const o=document.createElement('option'); o.value='sheet_'+s.key; o.textContent=s.label; sizeEl.appendChild(o); });
+SHEETS.forEach(function(s){ if(s.hidden) return;   /* kept in the app, just not offered (see sheet_tweaks in build.py) */ const o=document.createElement('option'); o.value='sheet_'+s.key; o.textContent=s.label; sizeEl.appendChild(o); });
 
 // The sheet faces load a beat after the page, and the fit measures wrong until they have, so
 // the sheet is drawn again once they arrive. This is also where we learn whether a face that

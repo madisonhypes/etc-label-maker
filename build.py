@@ -26,13 +26,20 @@ def sheet_tweaks(raw):
             # (the fourth does not fit on 11 in). Nothing is moved - the page is a 3300 px wide
             # window onto the legal sheet, slid so the three columns sit centred.
             lt = copy.deepcopy(sh)
-            lt["items"] = [it for it in lt["items"] if int(it["id"].split("-")[0]) <= 3]
-            x0 = min(a[1] for it in lt["items"] for a in it["art"])
-            x1 = max(a[1] + a[3] for it in lt["items"] for a in it["art"])
+            # ...and every one of them in ONE design: the legal sheet's bottom-left coupon (1-4),
+            # repeated on an even grid. Each copy is that coupon's art and text slots, slid over.
+            src = next(it for it in lt["items"] if it["id"] == "1-4")
+            PX, PY = 1010, 610                       # column / row spacing of the PSD's own grid
+            lt["items"] = [dict(copy.deepcopy(src), id="%d-%d" % (c, r), dx=(c - 1) * PX, dy=(r - 4) * PY)
+                           for c in (1, 2, 3) for r in (1, 2, 3, 4)]
+            a = src["art"][0]; x0 = a[1]; x1 = a[1] + 2 * PX + a[3]
+            assert a[3] < PX and a[4] < PY and a[2] - 3 * PY >= 60 and a[2] + a[4] <= 2550 - 60
             lt.update(key="mixl", label="Coupons \u2014 Mix & Match (letter, %d)" % len(lt["items"]),
                       paper=[11, 8.5], w=3300, vx=round(x0 - (3300 - (x1 - x0)) / 2.0, 1))
             assert x1 - x0 <= 3300 - 150, "letter coupons would run into the printer margin"
             out.append(lt)
+            sh["hidden"] = True     # legal Mix & Match: not offered for now (owner may want it back)
+        if sh["key"] == "sale": sh["hidden"] = True   # SALE price coupons: same - hidden, not removed
         if sh["key"] == "signs":
             # price signs only: no MIX & MATCH header choice, every sign starts as a plain price
             sh["label"] = "Signs \u2014 price (letter, %d)" % len(sh["items"])

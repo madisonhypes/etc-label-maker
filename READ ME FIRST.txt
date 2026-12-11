@@ -99,10 +99,10 @@ USING THE PROGRAM
 COUPON AND SIGN SHEETS: four more choices at the bottom of the Label size
 list. Each one is a Photoshop sheet with its text made live:
       • Coupons — Mix & Match   (letter, 12)  quantity "for" price + stub
-      • Coupons — Mix & Match   (legal, 16)   quantity "for" price + stub
-      • Coupons — SALE price    (legal, 12)   price + stub
       • Coupons — % off         (legal, 16)   big line, small line + stub
       • Signs — price           (letter, 15)  price + small print
+(Two more - Mix & Match on legal and SALE price - are still in the app but
+hidden from the list for now; they can be switched back on in build.py.)
 One row per coupon, named column-row like the PSD layers (3-2 = third
 column, second one down). The "All" row at the top changes every coupon at
 once. Type and the preview redraws in the same fonts; long text shrinks to
@@ -177,4 +177,4 @@ does. If the .bat ever changes, copy the new one to each PC once.
 Never put customer or sales data in this repo — only the program itself is
 ever downloaded.
 
-Bundled version: 1.49.1
+Bundled version: 1.50.0

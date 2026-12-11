@@ -13,6 +13,37 @@ def b64(path, mime):
     data = (A / path).read_bytes()
     return f"data:{mime};base64," + base64.b64encode(data).decode("ascii")
 
+def sheet_tweaks(raw):
+    """Changes the owner asked for on top of what the PSDs hold (sheets.json stays a straight
+    copy of the PSDs, so re-running extract_sheets.py never undoes these)."""
+    import json, copy, re
+    sheets = json.loads(raw)
+    out = []
+    for sh in sheets:
+        if sh["key"] == "mix":
+            # a LETTER version: the same coupons at the same size, first three columns only
+            # (the fourth does not fit on 11 in). Nothing is moved - the page is a 3300 px wide
+            # window onto the legal sheet, slid so the three columns sit centred.
+            lt = copy.deepcopy(sh)
+            lt["items"] = [it for it in lt["items"] if int(it["id"].split("-")[0]) <= 3]
+            x0 = min(a[1] for it in lt["items"] for a in it["art"])
+            x1 = max(a[1] + a[3] for it in lt["items"] for a in it["art"])
+            lt.update(key="mixl", label="Coupons \u2014 Mix & Match (letter, %d)" % len(lt["items"]),
+                      paper=[11, 8.5], w=3300, vx=round(x0 - (3300 - (x1 - x0)) / 2.0, 1))
+            assert x1 - x0 <= 3300 - 150, "letter coupons would run into the printer margin"
+            out.append(lt)
+        if sh["key"] == "signs":
+            # price signs only: no MIX & MATCH header choice, every sign starts as a plain price
+            sh["label"] = "Signs \u2014 price (letter, %d)" % len(sh["items"])
+            sh["cols"] = [c for c in sh["cols"] if c["k"] != "head"]
+            for it in sh["items"]:
+                it["d"].pop("head", None)
+                m = re.search(r"\$\s*[\d.,]+", it["d"]["main"])
+                if " " in it["d"]["main"].strip() and m: it["d"]["main"] = m.group(0).replace(" ", "")
+                it["s"] = [x for x in it["s"] if x.get("if") != "head"]
+        out.append(sh)
+    return json.dumps(out, separators=(",", ":"), ensure_ascii=False)
+
 def main():
     version = (ROOT / "version.txt").read_text(encoding="utf-8").strip() or "0.0.0"
     html = (ROOT / "app.template.html").read_text(encoding="utf-8")
@@ -39,9 +70,10 @@ def main():
         return ",".join("local('%s')" % n for n in local)
     html = html.replace("__FONT_SHEET_ABRIL_SRC__", face("font_abril.woff2", "Abril Fatface", "AbrilFatface-Regular"))
     html = html.replace("__FONT_SHEET_FOR_SRC__",   face("font_sardonyx.woff2", "Sardonyx"))
-    imgs = ",".join('"%s":"%s"' % (p.stem[4:], b64("sheets/" + p.name, "image/png")) for p in sorted(S.glob("img_*.png")))
+    tweaked = sheet_tweaks((S / "sheets.json").read_text(encoding="utf-8"))
+    imgs = ",".join('"%s":"%s"' % (p.stem[4:], b64("sheets/" + p.name, "image/png")) for p in sorted(S.glob("img_*.png")) if '"%s"' % p.stem[4:] in tweaked)
     html = html.replace("__SHEET_IMG__", "{" + imgs + "}")
-    html = html.replace("__SHEETS__", (S / "sheets.json").read_text(encoding="utf-8"))
+    html = html.replace("__SHEETS__", sheet_tweaks((S / "sheets.json").read_text(encoding="utf-8")))
     html = html.replace("__FONT_OSWALD__", oswald)
     html = html.replace("__MASCOT__", mascot)
     html = html.replace("__VERSION__", version)

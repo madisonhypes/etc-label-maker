@@ -554,7 +554,7 @@ function midSplit(str){   // break at the space nearest the middle, the way "Mix
 }
 
 function renderSheet(pageEl,sh,rows){
-  const svg=svgEl('svg',{viewBox:'0 0 '+sh.w+' '+sh.h,width:'100%',height:'100%','xml:space':'preserve'},pageEl);
+  const svg=svgEl('svg',{viewBox:(sh.vx||0)+' 0 '+sh.w+' '+sh.h,width:'100%',height:'100%','xml:space':'preserve'},pageEl);
   svg.style.display='block'; svg.style.whiteSpace='pre';
   const probe=svgEl('text',{x:0,y:-900,'font-size':100},svg);
   // advance of a string in ems, with no tracking - everything else is arithmetic on this
@@ -723,9 +723,9 @@ function sheetFontNote(){
 function sheetHint(){
   const el=document.getElementById('hintSheet'), sh=curSheet();
   if(el && sh){
-    const legal=sh.paper[0]>sh.paper[1];
+    const legal=sh.paper[0]===14, side=sh.paper[0]>sh.paper[1];
     el.innerHTML='One row per '+sh.unit+', named by its place on the sheet (<b>column-row</b>, so 3-2 is the third column, second one down). The top <b>All</b> row changes every one at once. <b>×</b> takes a '+sh.unit+
-      ' off the page to save ink; <b>+ Add row</b> puts it back. Prints on <b>'+(legal?'legal':'letter')+'</b> paper'+(legal?', sideways — load legal and pick it in the print window.':'.');
+      ' off the page to save ink; <b>+ Add row</b> puts it back. Prints on <b>'+(legal?'legal':'letter')+'</b> paper'+(legal?', sideways — load legal and pick it in the print window.':side?', sideways (landscape).':'.');
   }
   sheetFontNote();
 }
@@ -733,7 +733,7 @@ function buildSheet(){
   const sh=curSheet(); hookSheetFonts();
   const pg=document.createElement('div'); pg.className='page'; pg.style.width=sh.paper[0]+'in'; pg.style.height=sh.paper[1]+'in'; printroot.appendChild(pg);
   renderSheet(pg,sh,data);
-  const paper=sh.paper[0]>sh.paper[1]?'legal sheet, sideways':'letter sheet';
+  const paper=sh.paper[0]===14?'legal sheet, sideways':sh.paper[0]>sh.paper[1]?'letter sheet, sideways':'letter sheet';
   document.getElementById('count').textContent = data.length===0 ? ('Nothing on the sheet — “+ Add row” puts a '+sh.unit+' back')
     : (data.length+' of '+sh.items.length+' '+sh.unit+'s · 1 '+paper);
 }

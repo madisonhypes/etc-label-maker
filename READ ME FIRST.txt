@@ -98,20 +98,21 @@ USING THE PROGRAM
 
 COUPON AND SIGN SHEETS: four more choices at the bottom of the Label size
 list. Each one is a Photoshop sheet with its text made live:
+      • Coupons — Mix & Match   (letter, 12)  quantity "for" price + stub
       • Coupons — Mix & Match   (legal, 16)   quantity "for" price + stub
       • Coupons — SALE price    (legal, 12)   price + stub
       • Coupons — % off         (legal, 16)   big line, small line + stub
-      • Signs — price / mix & match (letter, 15)
+      • Signs — price           (letter, 15)  price + small print
 One row per coupon, named column-row like the PSD layers (3-2 = third
 column, second one down). The "All" row at the top changes every coupon at
 once. Type and the preview redraws in the same fonts; long text shrinks to
-stay inside its frame. On the signs, the Header box switches a sign between
-a plain price sign and one with the MIX & MATCH banner on top.
+stay inside its frame.
    TO USE LESS INK: click "×" on a row — that coupon comes off the page and
    the others stay exactly where they are, so the sheet still cuts the same.
    "+ Add row" puts the missing one back in its own spot. "Clear" brings
    the whole sheet back the way it was designed.
-   PRINTING: coupons need LEGAL paper (8.5 x 14), signs need LETTER. In the
+   PRINTING: the name says the paper - LEGAL (8.5 x 14) or LETTER. The
+   coupon sheets print sideways (landscape); the app sets that itself. In the
    print window check Paper size matches and Scale says 100 / Default —
    not "Fit to page".
 
@@ -176,4 +177,4 @@ does. If the .bat ever changes, copy the new one to each PC once.
 Never put customer or sales data in this repo — only the program itself is
 ever downloaded.
 
-Bundled version: 1.48.2
+Bundled version: 1.49.0

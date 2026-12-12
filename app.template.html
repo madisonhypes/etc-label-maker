@@ -697,6 +697,8 @@ function renderSheet(pageEl,sh,rows){
     it.art.forEach(function(a){ pic(a[0],a.slice(1)); });
     it.s.forEach(function(s){ DRAW[s.t](s,r); });
   });
+  // cut guides: short ticks showing where to trim the sheet (only when something is on it)
+  if(rows.length) (sh.marks||[]).forEach(function(m){ svgEl('line',{x1:m[0],y1:m[1],x2:m[2],y2:m[3],stroke:'#000','stroke-width':3},svg); });
   probe.remove();
   return svg;
 }

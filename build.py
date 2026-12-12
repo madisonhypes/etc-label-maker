@@ -41,10 +41,11 @@ def sheet_tweaks(raw):
                                 dx=round(mx + (c - 1) * (w + G) - k * a[1], 2), dy=round(G + (r - 1) * (h + G) - k * a[2], 2))
                            for c in (1, 2, 3) for r in (1, 2, 3, 4)]
             lt.update(key="mixl", label="Coupons \u2014 2 For $ (letter, %d)" % len(lt["items"]), paper=[11, 8.5], w=W, vx=0)
-            # where to trim the left and right edges so they end up G from the coupons too:
+            # where to trim the left and right edges: HALF a gap out from the coupons, because a
+            # cut down the middle of a gap leaves each coupon half a gap of border on that side
             # a tick at the top edge, the bottom edge, and in each gap between rows
             ys = [(12, G - 14), (H - G + 14, H - 12)] + [(r * (h + G) + 22, r * (h + G) + G - 22) for r in (1, 2, 3)]
-            lt["marks"] = [[round(cx, 1), round(y0, 1), round(cx, 1), round(y1, 1)] for cx in (mx - G, W - mx + G) for (y0, y1) in ys]
+            lt["marks"] = [[round(cx, 1), round(y0, 1), round(cx, 1), round(y1, 1)] for cx in (mx - G / 2.0, W - mx + G / 2.0) for (y0, y1) in ys]
             out.append(lt)
             sh["hidden"] = True     # legal Mix & Match: not offered for now (owner may want it back)
         if sh["key"] == "sale": sh["hidden"] = True   # SALE price coupons: same - hidden, not removed

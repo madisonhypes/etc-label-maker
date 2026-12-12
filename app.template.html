@@ -693,7 +693,7 @@ function renderSheet(pageEl,sh,rows){
   rows.forEach(function(r){
     const it=sh.items[r.slot]; if(!it) return;
     // an item may be a copy of another one's design, slid to its own place on the sheet
-    host=(it.dx||it.dy)?svgEl('g',{transform:'translate('+(it.dx||0)+','+(it.dy||0)+')'},svg):svg;
+    host=(it.dx||it.dy||it.sc)?svgEl('g',{transform:'translate('+(it.dx||0)+','+(it.dy||0)+')'+(it.sc?' scale('+it.sc+')':'')},svg):svg;
     it.art.forEach(function(a){ pic(a[0],a.slice(1)); });
     it.s.forEach(function(s){ DRAW[s.t](s,r); });
   });

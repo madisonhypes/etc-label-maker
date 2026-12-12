@@ -29,14 +29,18 @@ def sheet_tweaks(raw):
             # ...and every one of them in ONE design: the legal sheet's bottom-left coupon (1-4),
             # repeated on an even grid. Each copy is that coupon's art and text slots, slid over.
             src = next(it for it in lt["items"] if it["id"] == "1-4")
-            PX, PY = 1010, 610                       # column / row spacing of the PSD's own grid
-            lt["items"] = [dict(copy.deepcopy(src), id="%d-%d" % (c, r), dx=(c - 1) * PX, dy=(r - 4) * PY)
+            # Spacing: one gap G everywhere - between columns, between rows, and above/below the
+            # block - with the coupons scaled evenly to make that fit the page height. A letter
+            # page is wider than three such coupons need, so the left/right margins come out
+            # larger than G (making those equal too would mean stretching the coupons sideways).
+            a = src["art"][0]; W, H, G = 3300, 2550, 90          # 90 px = 0.3 in at 300 dpi
+            k = (H - 5 * G) / (4.0 * a[4]); w = a[3] * k; h = a[4] * k
+            mx = (W - 3 * w - 2 * G) / 2.0
+            assert mx >= G, "coupons too wide for letter at this gap"
+            lt["items"] = [dict(copy.deepcopy(src), id="%d-%d" % (c, r), sc=round(k, 5),
+                                dx=round(mx + (c - 1) * (w + G) - k * a[1], 2), dy=round(G + (r - 1) * (h + G) - k * a[2], 2))
                            for c in (1, 2, 3) for r in (1, 2, 3, 4)]
-            a = src["art"][0]; x0 = a[1]; x1 = a[1] + 2 * PX + a[3]
-            assert a[3] < PX and a[4] < PY and a[2] - 3 * PY >= 60 and a[2] + a[4] <= 2550 - 60
-            lt.update(key="mixl", label="Coupons \u2014 Mix & Match (letter, %d)" % len(lt["items"]),
-                      paper=[11, 8.5], w=3300, vx=round(x0 - (3300 - (x1 - x0)) / 2.0, 1))
-            assert x1 - x0 <= 3300 - 150, "letter coupons would run into the printer margin"
+            lt.update(key="mixl", label="Coupons \u2014 Mix & Match (letter, %d)" % len(lt["items"]), paper=[11, 8.5], w=W, vx=0)
             out.append(lt)
             sh["hidden"] = True     # legal Mix & Match: not offered for now (owner may want it back)
         if sh["key"] == "sale": sh["hidden"] = True   # SALE price coupons: same - hidden, not removed

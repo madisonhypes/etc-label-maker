@@ -40,7 +40,7 @@ def sheet_tweaks(raw):
             lt["items"] = [dict(copy.deepcopy(src), id="%d-%d" % (c, r), sc=round(k, 5),
                                 dx=round(mx + (c - 1) * (w + G) - k * a[1], 2), dy=round(G + (r - 1) * (h + G) - k * a[2], 2))
                            for c in (1, 2, 3) for r in (1, 2, 3, 4)]
-            lt.update(key="mixl", label="Coupons \u2014 Mix & Match (letter, %d)" % len(lt["items"]), paper=[11, 8.5], w=W, vx=0)
+            lt.update(key="mixl", label="Coupons \u2014 2 For $ (letter, %d)" % len(lt["items"]), paper=[11, 8.5], w=W, vx=0)
             # where to trim the left and right edges so they end up G from the coupons too:
             # a tick at the top edge, the bottom edge, and in each gap between rows
             ys = [(12, G - 14), (H - G + 14, H - 12)] + [(r * (h + G) + 22, r * (h + G) + G - 22) for r in (1, 2, 3)]

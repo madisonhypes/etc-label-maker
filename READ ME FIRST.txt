@@ -98,7 +98,7 @@ USING THE PROGRAM
 
 COUPON AND SIGN SHEETS: four more choices at the bottom of the Label size
 list. Each one is a Photoshop sheet with its text made live:
-      • Coupons — Mix & Match   (letter, 12)  quantity "for" price + stub
+      • Coupons — 2 For $       (letter, 12)  quantity "for" price + stub
       • Coupons — % off         (legal, 16)   big line, small line + stub
       • Signs — price           (letter, 15)  price + small print
 (Two more - Mix & Match on legal and SALE price - are still in the app but
@@ -177,4 +177,4 @@ does. If the .bat ever changes, copy the new one to each PC once.
 Never put customer or sales data in this repo — only the program itself is
 ever downloaded.
 
-Bundled version: 1.50.2
+Bundled version: 1.50.3

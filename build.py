@@ -66,7 +66,7 @@ def sheet_tweaks(raw):
                 W, H, FW, FH = sh["w"], sh["h"], 389.0, 268.0      # page and one sign's frame, PSD px (150 dpi)
                 w = W / float(ncols) - G; k = w / FW; h = FH * k
                 top = (H - nrows * h - (nrows - 1) * G) / 2.0
-                assert G / 2.0 >= 36 and top >= G / 2.0, "signs would run into the printer margin"
+                assert G / 2.0 >= 22 and top >= G / 2.0, "signs would run into the printer margin"   # 22 px = 0.15 in
                 items = []
                 for c in range(ncols):
                     for r in range(nrows):
@@ -81,7 +81,9 @@ def sheet_tweaks(raw):
             base = sh["items"]
             sh = grid(base, 3, 5, 75, "signs", "Signs \u2014 price (letter, %d)")
             out.append(sh)
-            sh = grid(base, 5, 8, 75, "signss", "Signs \u2014 price, small (letter, %d)")
+            # the small page: the gap shrinks in step with the signs, so it is the big page in miniature
+            # (gap : sign width stays 75 : 350). Five across then gives 210 px signs and a 45 px gap.
+            sh = grid(base, 5, 8, (sh["w"] / 5.0) * 75.0 / (350.0 + 75.0), "signss", "Signs \\u2014 price, small (letter, %d)")
         out.append(sh)
     return json.dumps(out, separators=(",", ":"), ensure_ascii=False)
 

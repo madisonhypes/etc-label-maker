@@ -58,6 +58,30 @@ def sheet_tweaks(raw):
                 m = re.search(r"\$\s*[\d.,]+", it["d"]["main"])
                 if " " in it["d"]["main"].strip() and m: it["d"]["main"] = m.group(0).replace(" ", "")
                 it["s"] = [x for x in it["s"] if x.get("if") != "head"]
+            # Spacing rule the owner set: every gap between signs is the same (G), and the outer
+            # margin is half of it, so a cut down the middle of each gap leaves every sign the same
+            # border. The width decides the size; the leftover height is split top and bottom, with
+            # tick marks half a gap above the first row and below the last showing where to trim.
+            def grid(src_items, ncols, nrows, G, key, label):
+                W, H, FW, FH = sh["w"], sh["h"], 389.0, 268.0      # page and one sign's frame, PSD px (150 dpi)
+                w = W / float(ncols) - G; k = w / FW; h = FH * k
+                top = (H - nrows * h - (nrows - 1) * G) / 2.0
+                assert G / 2.0 >= 36 and top >= G / 2.0, "signs would run into the printer margin"
+                items = []
+                for c in range(ncols):
+                    for r in range(nrows):
+                        src = copy.deepcopy(src_items[(c * nrows + r) % len(src_items)]); a = src["art"][0]
+                        cx = G / 2.0 + c * (w + G) + w / 2.0; cy = top + r * (h + G) + h / 2.0
+                        src.update(id="%d-%d" % (c + 1, r + 1), sc=round(k, 5),
+                                   dx=round(cx - k * (a[1] + a[3] / 2.0), 2), dy=round(cy - k * (a[2] + a[4] / 2.0), 2))
+                        items.append(src)
+                xs = [(6, G / 2.0 - 8), (W - G / 2.0 + 8, W - 6)] + [((c + 1) * (w + G) - 14, (c + 1) * (w + G) + 14) for c in range(ncols - 1)]
+                marks = [[round(x0, 1), round(y, 1), round(x1, 1), round(y, 1)] for y in (top - G / 2.0, H - top + G / 2.0) for (x0, x1) in xs] if top - G / 2.0 >= 20 else []
+                return dict(copy.deepcopy(sh), key=key, label=label % len(items), items=items, marks=marks)
+            base = sh["items"]
+            sh = grid(base, 3, 5, 75, "signs", "Signs \u2014 price (letter, %d)")
+            out.append(sh)
+            sh = grid(base, 5, 8, 75, "signss", "Signs \u2014 price, small (letter, %d)")
         out.append(sh)
     return json.dumps(out, separators=(",", ":"), ensure_ascii=False)
 
